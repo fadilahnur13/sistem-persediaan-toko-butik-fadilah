@@ -1,21 +1,19 @@
 # Sistem Persediaan Toko Butik
 
-Aplikasi web Fadilah Boutique untuk mengelola bahan baku, barang jadi, bahan habis pakai untuk produksi, transaksi persediaan, dan laporan akuntansi. Frontend statis menggunakan Supabase untuk autentikasi dan penyimpanan data.
+Aplikasi web Fadilah Boutique untuk mengelola persediaan pakaian siap jual. Frontend statis menggunakan Supabase untuk autentikasi dan penyimpanan data.
 
 **Buka aplikasi:** [Fadilah Boutique](https://fadilahnur13.github.io/sistem-persediaan-toko-butik-fadilah/)
 
 ## Fitur
 
-- Dashboard persediaan bahan baku, barang jadi, dan transaksi.
-- Pengelolaan bahan baku, barang jadi, dan bahan habis pakai untuk produksi.
-- Pencatatan pembelian, pemakaian bahan, produksi, penjualan, dan saldo awal persediaan.
-- Peringatan stok bahan baku pada 5 atau kurang dan barang jadi pada 1 atau kurang di dashboard.
-- Pengelompokan koleksi produk menjadi atasan dan bawahan.
-- Riwayat transaksi dan jurnal laporan keuangan diurutkan berdasarkan tanggal.
-- Pembaruan stok, perhitungan harga pokok, dan jurnal melalui trigger database.
-- Laporan persediaan dan akuntansi dapat diunduh sebagai Excel berformat `.xlsx`.
+- Dashboard nilai aset stok, total pcs, peringatan stok minimum, dan HPP bulanan.
+- Master data pakaian (SKU, kategori, warna, ukuran, harga jual, dan stok minimum) serta supplier.
+- Pencatatan barang masuk, penjualan, retur supplier, barang rusak/cacat, dan Stock Opname.
+- Kartu persediaan per produk dengan rincian lapisan biaya LIFO.
+- Laporan persediaan dan laporan HPP berdasarkan rentang tanggal; laporan dapat dicetak atau diunduh sebagai Excel.
+- Pembaruan stok, perhitungan LIFO, dan jurnal transaksi secara atomik melalui trigger database.
 - Validasi input pada formulir.
-- Kode dibuat otomatis berurutan: BK untuk kain, BA untuk aksesoris, BN untuk benang, BJ untuk jarum, AT untuk atasan, BW untuk bawahan, DR untuk dress, dan GN untuk gaun. Perubahan stok dicatat melalui transaksi agar semua data tetap terhubung.
+- Saran SKU dibuat otomatis berdasarkan kategori pakaian. Riwayat kategori bawahan dari katalog lama tetap dipertahankan; perubahan stok dicatat melalui aktivitas agar saldo, lapisan biaya, dan jurnal tetap terhubung.
 
 ## Memulai
 
@@ -23,7 +21,7 @@ Aplikasi web Fadilah Boutique untuk mengelola bahan baku, barang jadi, bahan hab
 2. Masuk menggunakan akun email yang sudah dibuat oleh pengelola di **Supabase → Authentication → Users**. Aplikasi tidak menyediakan pendaftaran akun.
 3. Pengguna yang masuk mengakses data butik yang sama di project Supabase.
 
-Untuk menyiapkan project baru, jalankan `backend/database.sql` melalui **Supabase → SQL Editor**. File `backend/database/database.sql` adalah salinan yang sama; jalankan salah satu saja. Konfigurasi URL project dan publishable/anon key aplikasi berada di `frontend/js/config.js`. Jangan pernah menaruh password database atau `service_role` key di frontend.
+Untuk project database baru, jalankan `backend/database.sql` melalui **Supabase → SQL Editor**, lalu jalankan migrasi `supabase/migrations/20261127030000_boutique_ready_to_sell_inventory.sql`. Skrip setup tidak mengisi data contoh. Pada project yang sudah berjalan, terapkan migrasi tersebut terlebih dahulu. Untuk mengosongkan seluruh data operasional dan mulai dari nol, jalankan `supabase/reset_operational_data.sql` melalui SQL Editor setelah seluruh migrasi selesai. Skrip reset menghapus data bahan, barang, supplier, transaksi, opname, jurnal, dan lapisan persediaan, serta mereset nomor urut; akun login, skema, dan konfigurasi tetap ada. Penghapusan ini permanen. Konfigurasi URL project dan publishable/anon key aplikasi berada di `frontend/js/config.js`. Jangan pernah menaruh password database atau `service_role` key di frontend.
 
 ## Deploy dan migrasi
 
