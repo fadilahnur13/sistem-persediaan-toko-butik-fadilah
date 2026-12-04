@@ -48,7 +48,7 @@ Frontend menggunakan Supabase Auth. RLS dan grant pada tabel harus tetap membata
 
 Migrasi `20261204221100_enable_fifo_raw_material_inventory.sql` mengaktifkan transaksi FIFO bahan baku dan stock opname untuk kedua jenis persediaan. Migrasi `20261205011500_auto_internal_stock_and_margin_pricing.sql` menambahkan HPP internal berbasis bahan FIFO + TKL/BOP, margin yang dapat diatur per transaksi (default 45%), pembulatan harga jual ke ribuan terdekat, dan pembaruan otomatis harga jual SKU saat stok masuk. Migrasi tidak mengubah harga SKU yang sudah ada; harga diperbarui ketika transaksi stok masuk berikutnya dicatat.
 
-Migrasi `20261205023000_remove_three_manual_material_usages.sql` menghapus tiga transaksi pemakaian bahan manual yang diminta dan memulihkan saldo FIFO serta jurnalnya. Migrasi hanya menghapusnya jika ketiga baris target cocok, seluruh nilai pemakaian dapat direkonsiliasi ke detail layer, dan tidak ada pengeluaran FIFO bahan yang lebih baru; jika pemeriksaan tersebut gagal, migrasi melewati penghapusan.
+Migrasi `20261205023000_remove_three_manual_material_usages.sql` menghapus tiga transaksi pemakaian bahan manual yang diminta dan memulihkan saldo FIFO serta jurnalnya. Migrasi hanya menghapusnya jika ketiga baris target cocok, seluruh nilai pemakaian dapat direkonsiliasi ke detail layer, dan tidak ada pengeluaran FIFO bahan yang lebih baru; jika pemeriksaan tersebut gagal, migrasi melewati penghapusan. Migrasi `20261205024500_verify_manual_material_usage_cleanup.sql` memastikan tidak ada transaksi target yang tertinggal.
 
 `backend/database.sql` merupakan snapshot setup historis, bukan perintah migrasi untuk database aktif. Jangan jalankan ulang pada project yang telah berisi data.
 
