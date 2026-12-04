@@ -345,7 +345,7 @@
                         <div class="form-group">
 
                             <label for="hargaBarang">
-                                Harga Jual Tetap (Rp)
+                                Harga Jual Otomatis (Rp)
                             </label>
 
                             <input
@@ -353,9 +353,8 @@
                                 id="hargaBarang"
                                 min="0"
                                 step="1"
-                                placeholder="Contoh: 150000"
-                                required>
-                            <small class="form-hint">Diisi manual oleh pemilik dan tidak berubah otomatis saat HPP berubah.</small>
+                                readonly>
+                            <small class="form-hint">Diperbarui otomatis saat stok masuk berdasarkan HPP dan target gross margin transaksi.</small>
 
                         </div>
 
@@ -528,7 +527,7 @@
             <div class="page-header">
                 <div>
                     <h2>Data Supplier</h2>
-                    <p>Kelola vendor, sumber internal butik, dan mitra penjahit.</p>
+                    <p>Kelola vendor pemasok dan mitra butik.</p>
                 </div>
                 <button class="btn btn-primary" type="button" onclick="openSupplierForm()">+ Tambah Supplier</button>
             </div>
@@ -541,7 +540,6 @@
                             <label for="supplierJenis">Jenis Sumber</label>
                             <select id="supplierJenis" required>
                                 <option value="VENDOR">Vendor / Pemasok</option>
-                                <option value="INTERNAL">Sumber Internal Butik</option>
                                 <option value="MITRA_PENJAHIT">Mitra Penjahit</option>
                             </select>
                         </div>
@@ -686,11 +684,42 @@
 
                         <div class="form-group conditional-field" id="supplierTransactionWrapper" hidden>
                             <label for="supplierTransaksi">Supplier / Sumber</label>
-                            <select id="supplierTransaksi"><option value="">-- Pilih Supplier --</option></select>
+                            <select id="supplierTransaksi"><option value="">-- Pilih Sumber --</option></select>
                             <small id="supplierTransaksiEmptyHint" class="form-hint" hidden>
                                 Belum ada supplier untuk dipilih.
                                 <button class="btn btn-secondary btn-small" type="button" onclick="showPage('supplier')">Tambah supplier</button>
                             </small>
+                        </div>
+
+                        <div class="form-group conditional-field full-width" id="internalMaterialUsageWrapper" hidden>
+                            <label>Pemakaian Bahan Baku per Pcs</label>
+                            <div id="internalMaterialUsageRows"></div>
+                            <button id="addInternalMaterialRow" class="btn btn-secondary btn-small" type="button">+ Tambah Bahan</button>
+                            <small class="form-hint">Masukkan takaran bahan untuk satu pcs. Biaya bahan dihitung dari layer FIFO yang akan dikonsumsi untuk jumlah stok masuk.</small>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="internalLaborCost">Tenaga Kerja Langsung per Pcs (Rp)</label>
+                                    <input type="number" id="internalLaborCost" min="0" step="1" value="50000">
+                                </div>
+                                <div class="form-group">
+                                    <label for="internalOverheadCost">Biaya Overhead Produksi per Pcs (Rp)</label>
+                                    <input type="number" id="internalOverheadCost" min="0" step="1" value="10000">
+                                </div>
+                                <div class="form-group">
+                                    <label for="internalHppPerPiece">HPP Masuk per Pcs (Rp)</label>
+                                    <input type="number" id="internalHppPerPiece" readonly>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group conditional-field" id="targetGrossMarginWrapper" hidden>
+                            <label for="targetGrossMargin">Target Gross Margin (%)</label>
+                            <input type="number" id="targetGrossMargin" min="0" max="99.99" step="0.01" value="45">
+                        </div>
+
+                        <div class="form-group conditional-field" id="suggestedSalePriceWrapper" hidden>
+                            <label for="suggestedSalePrice">Saran Harga Jual Baru (Rp)</label>
+                            <input type="number" id="suggestedSalePrice" readonly>
                         </div>
 
                         <div class="form-group">
@@ -709,12 +738,12 @@
                         </div>
 
                         <div class="form-group conditional-field" id="hargaPerolehanWrapper" hidden>
-                            <label for="hargaPerolehanTransaksi">Harga Perolehan per Satuan (Rp)</label>
+                            <label for="hargaPerolehanTransaksi">HPP Pembelian per Pcs (Rp)</label>
                             <input type="number" id="hargaPerolehanTransaksi" min="1" step="1">
                         </div>
 
                         <div class="form-group conditional-field" id="hargaJualWrapper" hidden>
-                            <label for="hargaJualTransaksi">Harga Jual Master per Pcs (Rp)</label>
+                            <label for="hargaJualTransaksi">Harga Jual SKU (otomatis dari Master)</label>
                             <input type="number" id="hargaJualTransaksi" min="1" step="1" readonly>
                         </div>
 
@@ -832,8 +861,8 @@
             </div>
             <div class="content-card">
                 <div class="table-responsive"><table>
-                    <thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Masuk</th><th>Keluar</th><th>Saldo</th><th>Nilai HPP / Saldo</th><th>Rincian FIFO</th></tr></thead>
-                    <tbody id="kartuPersediaanBody"><tr><td colspan="7" class="empty-data">Pilih barang untuk melihat kartu persediaan.</td></tr></tbody>
+                    <thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Masuk</th><th>Keluar</th><th>Saldo (Unit)</th><th>Nilai Mutasi (Rp)</th><th>Nilai Saldo (Rp)</th><th>Rincian FIFO</th></tr></thead>
+                    <tbody id="kartuPersediaanBody"><tr><td colspan="8" class="empty-data">Pilih barang untuk melihat kartu persediaan.</td></tr></tbody>
                 </table></div>
             </div>
         </section>
@@ -880,8 +909,12 @@
                     <span>Biaya Pemakaian Bahan (FIFO)</span>
                     <strong id="laporanPemakaianBahan">Rp0</strong>
                 </article>
+                <article class="report-card">
+                    <span>Bahan Baku Ditransfer ke Barang Jadi</span>
+                    <strong id="laporanKonversiBahan">Rp0</strong>
+                </article>
             </div>
-            <p class="form-hint">Rekonsiliasi: persediaan awal + pembelian + penyesuaian stok neto − persediaan akhir. Biaya pemakaian memakai nilai aktual pengeluaran bahan berdasarkan FIFO.</p>
+            <p class="form-hint">Rekonsiliasi bahan: persediaan awal + pembelian + penyesuaian neto − persediaan akhir = bahan yang dipakai langsung + bahan yang dipindahkan ke barang jadi. Bahan yang dipindahkan sudah masuk ke HPP layer barang jadi dan tidak dihitung sebagai beban lagi.</p>
 
             <h3>HPP &amp; Laba Kotor Barang Jadi</h3>
             <div class="report-grid">
@@ -914,7 +947,7 @@
                     <strong id="laporanNilaiPersediaan">Rp0</strong>
                 </article>
             </div>
-            <p class="form-hint">HPP aktual mengikuti layer FIFO barang jadi; bahan baku dilaporkan terpisah agar nilainya tidak dihitung ulang ke HPP penjualan. Laba kotor = penjualan bersih setelah retur − HPP aktual.</p>
+            <p class="form-hint">HPP penjualan mengikuti layer FIFO. Rekonsiliasi barang jadi: persediaan awal + barang masuk + penyesuaian neto − persediaan akhir; hasilnya harus sama dengan HPP penjualan ditambah kerusakan/retur supplier. Harga jual SKU mengikuti HPP stok masuk dan gross margin.</p>
 
             <div class="content-card">
                 <h3>Ringkasan Jurnal HPP</h3>
