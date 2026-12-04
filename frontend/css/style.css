@@ -509,8 +509,7 @@ tbody tr:hover {
 /* Status transaksi */
 
 .status-masuk,
-.status-keluar,
-.status-produksi {
+.status-keluar {
     display: inline-block;
     padding: 4px 12px;
     font-family: Arial, sans-serif;
@@ -532,13 +531,6 @@ tbody tr:hover {
     color: var(--primary);
     border: 1px solid #e0c8cf;
 }
-
-.status-produksi {
-    background: var(--gold-soft);
-    color: var(--gold-dark);
-    border: 1px solid var(--gold-light);
-}
-
 
 /* Button */
 

@@ -73,7 +73,7 @@
                 <button class="nav-button active" data-page="dashboard" data-nav-id="dashboard" onclick="showPage('dashboard')" aria-label="Dashboard" title="Dashboard"><span class="sidebar-icon sidebar-icon-dashboard" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>Dashboard</button>
 
                 <p class="sidebar-label">Master data</p>
-                <button class="nav-button" data-page="barang-jadi" data-nav-id="barang-jadi" onclick="showPage('barang-jadi')" aria-label="Data Barang" title="Data Barang"><span class="sidebar-icon sidebar-icon-product" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path class="product-hanger" d="M24 5.5a3 3 0 0 0-3 3c0 1.1.6 2 1.5 2.5v3L8.7 20.5a1.5 1.5 0 0 0 1.4 2.7L24 16.5l13.9 6.7a1.5 1.5 0 1 0 1.3-2.7L25.5 14v-3c.9-.5 1.5-1.4 1.5-2.5a3 3 0 0 0-3-3Z"/><path class="product-dress" fill-rule="evenodd" d="M14 16c2.3-.8 4.2-.3 6 1.2l4 8 4-8c1.8-1.5 3.7-2 6-1.2l-1.2 10.2c-.4 3-2.3 5.1-4.5 7.3L36 46H12l7.7-12.5c-2.2-2.2-4.1-4.3-4.5-7.3L14 16Zm4.9.4c.8 4.1 2.5 7.4 5.1 9.2 2.6-1.8 4.3-5.1 5.1-9.2-1.6 1.1-3.3 1.7-5.1 1.7s-3.5-.6-5.1-1.7Z"/></svg></span>Data Barang</button>
+                <button class="nav-button" data-page="barang-jadi" data-nav-id="barang-jadi" onclick="showPage('barang-jadi')" aria-label="Barang Jadi" title="Barang Jadi"><span class="sidebar-icon sidebar-icon-product" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path class="product-hanger" d="M24 5.5a3 3 0 0 0-3 3c0 1.1.6 2 1.5 2.5v3L8.7 20.5a1.5 1.5 0 0 0 1.4 2.7L24 16.5l13.9 6.7a1.5 1.5 0 1 0 1.3-2.7L25.5 14v-3c.9-.5 1.5-1.4 1.5-2.5a3 3 0 0 0-3-3Z"/><path class="product-dress" fill-rule="evenodd" d="M14 16c2.3-.8 4.2-.3 6 1.2l4 8 4-8c1.8-1.5 3.7-2 6-1.2l-1.2 10.2c-.4 3-2.3 5.1-4.5 7.3L36 46H12l7.7-12.5c-2.2-2.2-4.1-4.3-4.5-7.3L14 16Zm4.9.4c.8 4.1 2.5 7.4 5.1 9.2 2.6-1.8 4.3-5.1 5.1-9.2-1.6 1.1-3.3 1.7-5.1 1.7s-3.5-.6-5.1-1.7Z"/></svg></span>Barang Jadi</button>
                 <button class="nav-button" data-page="supplier" data-nav-id="supplier" onclick="showPage('supplier')" aria-label="Data Supplier" title="Data Supplier"><span class="sidebar-icon" aria-hidden="true">▤</span>Data Supplier</button>
 
                 <p class="sidebar-label">Aktivitas stok</p>
@@ -81,7 +81,7 @@
                 <button class="nav-button" data-page="stock-opname" data-nav-id="stock-opname" onclick="showPage('stock-opname')" aria-label="Stock Opname" title="Stock Opname"><span class="sidebar-icon" aria-hidden="true">✓</span>Stock Opname</button>
 
                 <p class="sidebar-label">Laporan</p>
-                <button class="nav-button" data-page="kartu-persediaan" data-nav-id="kartu-persediaan" onclick="showPage('kartu-persediaan')" aria-label="Kartu Persediaan LIFO" title="Kartu Persediaan LIFO"><span class="sidebar-icon sidebar-icon-inventory" aria-hidden="true">≋</span>Kartu Persediaan (LIFO)</button>
+                <button class="nav-button" data-page="kartu-persediaan" data-nav-id="kartu-persediaan" onclick="showPage('kartu-persediaan')" aria-label="Kartu Persediaan FIFO" title="Kartu Persediaan FIFO"><span class="sidebar-icon sidebar-icon-inventory" aria-hidden="true">≋</span>Kartu Persediaan (FIFO)</button>
                 <button class="nav-button" data-page="persediaan" data-nav-id="persediaan" onclick="showPage('persediaan')" aria-label="Laporan Persediaan" title="Laporan Persediaan"><span class="sidebar-icon sidebar-icon-inventory" aria-hidden="true">▦</span>Laporan Persediaan</button>
                 <button class="nav-button" data-page="laporan" data-nav-id="laporan" onclick="showPage('laporan')" aria-label="Laporan HPP" title="Laporan HPP"><span class="sidebar-icon sidebar-icon-report" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M12 5h20l6 6v31H12z"/><path d="M32 5v7h6M18 16h13M18 20h9M17 37h4V30h-4zm7 0h4V26h-4zm7 0h4V22h-4zM16 28l7-5 5 2 8-9"/><path d="m31 16 5 0-1 5"/><path d="M12 24H8m4 8H8"/></svg><span class="report-currency" aria-hidden="true">Rp</span></span>Laporan HPP</button>
 
@@ -126,7 +126,7 @@
                     <div>
                         <h3>Nilai Aset Stok</h3>
                         <p id="totalNilaiAset" class="card-number">Rp0</p>
-                        <span>Nilai persediaan pakaian</span>
+                        <span>Nilai persediaan barang jadi</span>
                     </div>
                 </div>
 
@@ -142,7 +142,7 @@
                     <div>
                         <h3>Peringatan Stok</h3>
                         <p id="dashboardLowStockCount" class="card-number">0</p>
-                        <span>Barang di bawah batas minimum</span>
+                        <span>Pakaian di bawah batas minimum</span>
                     </div>
                 </div>
 
@@ -182,7 +182,7 @@
                     <div class="dashboard-panel-heading">
                         <div>
                             <h3>Peringatan Stok Rendah</h3>
-                            <p id="dashboardLowStockSummary" aria-live="polite">Peringatan bahan baku pada stok 5 atau kurang; barang jadi pada stok 1 atau kurang.</p>
+                            <p id="dashboardLowStockSummary" aria-live="polite">Peringatan untuk barang jadi yang mencapai batas stok minimum.</p>
                         </div>
                     </div>
                     <div id="dashboardLowStock" class="dashboard-list" aria-live="polite"></div>
@@ -203,7 +203,7 @@
                 <div class="dashboard-panel-heading">
                     <div>
                         <h3>Aktivitas 7 Hari Terakhir</h3>
-                        <p>Pergerakan bahan dan barang jadi terbaru.</p>
+                        <p>Pergerakan stok barang jadi terbaru.</p>
                     </div>
                 </div>
                 <div class="dashboard-table-wrap">
@@ -223,260 +223,6 @@
             </section>
 
         </section>
-
-
-
-        <!-- ======================================
-             BAHAN BAKU
-        ======================================= -->
-
-        <section
-            id="bahan-baku"
-            class="page">
-
-            <div class="page-header">
-                <button
-                    class="btn btn-primary"
-                    onclick="openBahanBakuForm()">
-                    + Tambah Bahan Baku
-                </button>
-
-            </div>
-
-
-            <!-- FORM BAHAN BAKU -->
-
-            <div
-                id="formBahanBaku"
-                class="form-card hidden">
-
-                <h3>Tambah Bahan Baku</h3>
-
-                <form id="bahanBakuForm">
-
-                    <div class="form-grid">
-
-                        <div class="form-group">
-
-                            <label for="kodeBahan">
-                                Kode Bahan
-                            </label>
-
-                            <input type="text" id="kodeBahan" maxlength="20" placeholder="Pilih jenis bahan untuk membuat kode" readonly required>
-                            <small class="form-hint">Kode otomatis berurutan: BK kain, BA aksesoris, BN benang, BJ jarum.</small>
-
-                        </div>
-
-
-                        <div class="form-group">
-
-                            <label for="namaBahan">
-                                Nama Bahan
-                            </label>
-
-                            <input
-                                type="text"
-                                id="namaBahan"
-                                placeholder="Contoh: Kain Katun"
-                                maxlength="100"
-                                required>
-
-                        </div>
-
-
-                        <div class="form-group">
-
-                            <label for="jenisBahan">
-                                Jenis Bahan
-                            </label>
-
-                            <input
-                                type="text"
-                                id="jenisBahan"
-                                placeholder="Contoh: Kain"
-                                maxlength="50"
-                                required>
-
-                        </div>
-
-
-                        <div class="form-group">
-
-                            <label for="satuanBahan">
-                                Satuan
-                            </label>
-
-                            <select
-                                id="satuanBahan"
-                                required>
-
-                                <option value="">
-                                    -- Pilih Satuan --
-                                </option>
-
-                                <option value="meter">
-                                    Meter
-                                </option>
-
-                                <option value="pcs">
-                                    Pcs
-                                </option>
-
-                                <option value="kg">
-                                    Kg
-                                </option>
-
-                                <option value="roll">
-                                    Roll
-                                </option>
-
-                            </select>
-
-                        </div>
-
-
-                    </div>
-
-
-                    <div class="form-actions">
-
-                        <button
-                            type="submit"
-                            class="btn btn-primary">
-                            Simpan
-                        </button>
-
-                        <button
-                            type="button"
-                            class="btn btn-secondary"
-                            onclick="closeBahanBakuForm()">
-                            Batal
-                        </button>
-
-                    </div>
-
-                </form>
-
-            </div>
-
-
-            <!-- TABEL BAHAN BAKU -->
-
-            <div class="content-card">
-
-                <div class="table-header">
-
-                    <h3>Daftar Bahan Baku</h3>
-
-                    <input
-                        type="text"
-                        id="searchBahanBaku"
-                        placeholder="Cari bahan baku..."
-                        onkeyup="searchBahanBaku()">
-
-                </div>
-
-
-                <div class="table-responsive">
-
-                    <table>
-
-                        <thead>
-
-                            <tr>
-
-                                <th>No</th>
-
-                                <th>Kode</th>
-
-                                <th>Nama Bahan</th>
-
-                                <th>Jenis</th>
-
-                                <th>Satuan</th>
-
-                                <th>Stok</th>
-
-                                <th>HPP Rata-rata</th>
-
-                                <th>Aksi</th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody id="tabelBahanBaku">
-
-                            <tr>
-
-                                <td
-                                    colspan="8"
-                                    class="empty-data">
-
-                                    Belum ada data bahan baku.
-
-                                </td>
-
-                            </tr>
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-            </div>
-        </section>
-
-        <section id="bahan-habis-pakai" class="page">
-            <div class="content-card recipe-card">
-                <h3>Daftar Bahan untuk Produksi</h3>
-                <form id="resepForm" class="recipe-form">
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label for="barangResep">Produk</label>
-                            <select id="barangResep" required>
-                                <option value="">-- Pilih Produk --</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="bahanResep">Bahan Baku</label>
-                            <select id="bahanResep" required>
-                                <option value="">-- Pilih Bahan --</option>
-                            </select>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="jumlahBahanResep">Jumlah untuk 1 Produk</label>
-                            <input type="number" id="jumlahBahanResep" min="0.01" step="0.01" required>
-                        </div>
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="submit" class="btn btn-primary">Tambah Bahan</button>
-                    </div>
-                </form>
-
-                <div class="table-responsive">
-                    <table class="recipe-table">
-                        <thead>
-                            <tr>
-                                <th>No</th>
-                                <th>Produk</th>
-                                <th>Bahan Baku</th>
-                                <th>Jumlah per Produk</th>
-                                <th>Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabelResep">
-                            <tr><td colspan="5" class="empty-data">Belum ada bahan untuk produksi.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
 
         <!-- ======================================
              BARANG JADI
@@ -598,7 +344,7 @@
                         <div class="form-group">
 
                             <label for="hargaBarang">
-                                Harga
+                                Harga Jual Tetap (Rp)
                             </label>
 
                             <input
@@ -608,6 +354,7 @@
                                 step="1"
                                 placeholder="Contoh: 150000"
                                 required>
+                            <small class="form-hint">Diisi manual oleh pemilik dan tidak berubah otomatis saat HPP berubah.</small>
 
                         </div>
 
@@ -720,7 +467,7 @@
             <div class="page-header">
                 <div>
                     <h2>Data Supplier</h2>
-                    <p>Kelola konveksi, distributor, dan pemasok butik.</p>
+                    <p>Kelola vendor, sumber internal butik, dan mitra penjahit.</p>
                 </div>
                 <button class="btn btn-primary" type="button" onclick="openSupplierForm()">+ Tambah Supplier</button>
             </div>
@@ -729,6 +476,14 @@
                 <form id="supplierForm">
                     <div class="form-grid">
                         <div class="form-group"><label for="supplierNama">Nama Supplier</label><input id="supplierNama" maxlength="120" required></div>
+                        <div class="form-group">
+                            <label for="supplierJenis">Jenis Sumber</label>
+                            <select id="supplierJenis" required>
+                                <option value="VENDOR">Vendor / Pemasok</option>
+                                <option value="INTERNAL">Sumber Internal Butik</option>
+                                <option value="MITRA_PENJAHIT">Mitra Penjahit</option>
+                            </select>
+                        </div>
                         <div class="form-group"><label for="supplierKontak">Nomor Kontak</label><input id="supplierKontak" maxlength="40" type="tel"></div>
                         <div class="form-group full-width"><label for="supplierAlamat">Alamat</label><textarea id="supplierAlamat" rows="3" maxlength="500"></textarea></div>
                     </div>
@@ -741,8 +496,8 @@
             <div class="content-card">
                 <div class="table-responsive">
                     <table>
-                        <thead><tr><th>No</th><th>Nama Supplier</th><th>Nomor Kontak</th><th>Alamat</th><th>Aksi</th></tr></thead>
-                        <tbody id="supplierTableBody"><tr><td colspan="5" class="empty-data">Belum ada data supplier.</td></tr></tbody>
+                        <thead><tr><th>No</th><th>Nama Supplier</th><th>Jenis Sumber</th><th>Nomor Kontak</th><th>Alamat</th><th>Aksi</th></tr></thead>
+                        <tbody id="supplierTableBody"><tr><td colspan="6" class="empty-data">Belum ada data supplier.</td></tr></tbody>
                     </table>
                 </div>
             </div>
@@ -817,29 +572,57 @@
                                     -- Pilih Jenis --
                                 </option>
 
-                                <option value="masuk_barang">Barang Masuk (Pembelian)</option>
-                                <option value="keluar">Terjual</option>
-                                <option value="retur_supplier">Retur ke Supplier</option>
-                                <option value="rusak">Rusak / Cacat</option>
+                                <option value="masuk_barang">Stok Masuk Barang Jadi</option>
+                                <option value="keluar">Penjualan / Stok Keluar</option>
+                                <option value="rusak">Rusak / Hilang</option>
+                                <option value="retur_pelanggan">Retur dari Pelanggan</option>
 
                             </select>
 
                         </div>
 
 
-                        <div class="form-group">
-                            <label for="itemTransaksi">Barang</label>
+                        <div class="form-group conditional-field" id="returSaleWrapper" hidden>
+                            <label for="transaksiAsalRetur">Penjualan Asal</label>
+                            <select id="transaksiAsalRetur">
+                                <option value="">-- Pilih Penjualan --</option>
+                            </select>
+                            <small class="form-hint">Retur harus dikaitkan dengan penjualan barang yang tercatat.</small>
+                            <small id="returSaleEmptyHint" class="form-hint" hidden>Belum ada penjualan dengan sisa jumlah yang dapat diretur.</small>
+                        </div>
+
+                        <div class="form-group conditional-field" id="namaPelangganReturWrapper" hidden>
+                            <label for="namaPelangganRetur">Nama Pembeli</label>
+                            <input id="namaPelangganRetur" maxlength="120">
+                        </div>
+
+                        <div class="form-group conditional-field" id="kontakPelangganReturWrapper" hidden>
+                            <label for="kontakPelangganRetur">Kontak Pembeli (opsional)</label>
+                            <input id="kontakPelangganRetur" type="tel" maxlength="40">
+                        </div>
+
+                        <div class="form-group conditional-field" id="kondisiReturWrapper" hidden>
+                            <label for="kondisiRetur">Kondisi Barang Kembali</label>
+                            <select id="kondisiRetur">
+                                <option value="">-- Pilih Kondisi --</option>
+                                <option value="LAYAK_JUAL">Layak jual</option>
+                                <option value="CACAT">Cacat / tidak layak jual</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" id="itemTransactionWrapper">
+                            <label for="itemTransaksi">SKU Varian</label>
                             <select id="itemTransaksi" required>
-                                <option value="">-- Pilih Transaksi terlebih dahulu --</option>
+                            <option value="">-- Pilih SKU --</option>
                             </select>
                             <small id="itemTransaksiEmptyHint" class="form-hint" hidden>
-                                Belum ada barang untuk dipilih.
-                                <button class="btn btn-secondary btn-small" type="button" onclick="showPage('barang-jadi')">Tambah barang</button>
+                                <span id="itemTransaksiEmptyMessage"></span>
+                                <button id="addProductFromTransaction" class="btn btn-secondary btn-small" type="button" onclick="showPage('barang-jadi')" hidden>Tambah varian</button>
                             </small>
                         </div>
 
                         <div class="form-group conditional-field" id="supplierTransactionWrapper" hidden>
-                            <label for="supplierTransaksi">Supplier</label>
+                            <label for="supplierTransaksi">Supplier / Sumber</label>
                             <select id="supplierTransaksi"><option value="">-- Pilih Supplier --</option></select>
                             <small id="supplierTransaksiEmptyHint" class="form-hint" hidden>
                                 Belum ada supplier untuk dipilih.
@@ -863,13 +646,13 @@
                         </div>
 
                         <div class="form-group conditional-field" id="hargaPerolehanWrapper" hidden>
-                            <label for="hargaPerolehanTransaksi">Harga Beli per Pcs (Rp)</label>
+                            <label for="hargaPerolehanTransaksi">HPP Masuk per Pcs (Rp)</label>
                             <input type="number" id="hargaPerolehanTransaksi" min="1" step="1">
                         </div>
 
                         <div class="form-group conditional-field" id="hargaJualWrapper" hidden>
-                            <label for="hargaJualTransaksi">Harga Jual per Pcs (Rp)</label>
-                            <input type="number" id="hargaJualTransaksi" min="1" step="1">
+                            <label for="hargaJualTransaksi">Harga Jual Master per Pcs (Rp)</label>
+                            <input type="number" id="hargaJualTransaksi" min="1" step="1" readonly>
                         </div>
 
                         <div class="form-group conditional-field" id="metodePembayaranWrapper" hidden>
@@ -973,20 +756,20 @@
 
         <section id="kartu-persediaan" class="page">
             <div class="content-card">
-                <h3>Kartu Persediaan LIFO</h3>
+                <h3>Kartu Persediaan FIFO</h3>
                 <div class="form-grid">
                     <div class="form-group">
                         <label for="kartuPersediaanBarang">Barang</label>
                         <select id="kartuPersediaanBarang"><option value="">-- Pilih Barang --</option></select>
                     </div>
                     <div class="form-group full-width">
-                        <p id="kartuLapisanRingkasan">Pilih barang untuk melihat mutasi dan lapisan harga LIFO yang tersisa.</p>
+                        <p id="kartuLapisanRingkasan">Pilih SKU varian untuk melihat mutasi dan sisa layer FIFO.</p>
                     </div>
                 </div>
             </div>
             <div class="content-card">
                 <div class="table-responsive"><table>
-                    <thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Masuk</th><th>Keluar</th><th>Saldo</th><th>Nilai HPP / Saldo</th><th>Rincian LIFO</th></tr></thead>
+                    <thead><tr><th>Tanggal</th><th>Aktivitas</th><th>Masuk</th><th>Keluar</th><th>Saldo</th><th>Nilai HPP / Saldo</th><th>Rincian FIFO</th></tr></thead>
                     <tbody id="kartuPersediaanBody"><tr><td colspan="7" class="empty-data">Pilih barang untuk melihat kartu persediaan.</td></tr></tbody>
                 </table></div>
             </div>
@@ -1014,7 +797,7 @@
 
             <div class="report-grid">
                 <article class="report-card">
-                    <span>Penjualan (Bayar Langsung)</span>
+                    <span>Penjualan Bersih Setelah Retur</span>
                     <strong id="laporanPenjualan">Rp0</strong>
                 </article>
                 <article class="report-card">
@@ -1022,18 +805,27 @@
                     <strong id="laporanHpp">Rp0</strong>
                 </article>
                 <article class="report-card report-highlight">
-                    <span>Laba Kotor</span>
+                    <span>Laba Kotor Aktual</span>
                     <strong id="laporanLabaKotor">Rp0</strong>
                 </article>
                 <article class="report-card">
-                    <span>Pembelian Barang</span>
+                    <span>Persediaan Awal</span>
+                    <strong id="laporanPersediaanAwal">Rp0</strong>
+                </article>
+                <article class="report-card">
+                    <span>Total Barang Masuk</span>
                     <strong id="laporanPembelian">Rp0</strong>
                 </article>
                 <article class="report-card">
-                    <span>Nilai Persediaan Saat Ini (Rp)</span>
+                    <span>Penyesuaian Opname (Net)</span>
+                    <strong id="laporanPenyesuaian">Rp0</strong>
+                </article>
+                <article class="report-card">
+                    <span>Persediaan Akhir</span>
                     <strong id="laporanNilaiPersediaan">Rp0</strong>
                 </article>
             </div>
+            <p class="form-hint">Laba kotor aktual = penjualan bersih setelah retur − HPP FIFO. Harga jual berasal dari master varian.</p>
 
             <div class="content-card">
                 <h3>Ringkasan Jurnal HPP</h3>
@@ -1093,12 +885,15 @@
 
                                 <th>No</th>
 
-                                <th>Nama Barang</th>
-
+                                <th>SKU</th>
+                                <th>Nama Produk</th>
                                 <th>Kategori</th>
-                                <th>Stok Akhir (pcs)</th>
-
+                                <th>Ukuran</th>
+                                <th>Warna</th>
+                                <th>Stok Akhir</th>
+                                <th>HPP Rata-rata</th>
                                 <th>Nilai Persediaan</th>
+                                <th>Harga Jual</th>
 
                             </tr>
 
@@ -1110,7 +905,7 @@
                             <tr>
 
                                 <td
-                                    colspan="5"
+                                    colspan="10"
                                     class="empty-data">
 
                                     Belum ada data persediaan.
@@ -1126,14 +921,6 @@
                 </div>
 
             </div>
-            <div class="content-card">
-                <h3>Hasil Penyesuaian Stock Opname</h3>
-                <div class="table-responsive"><table>
-                    <thead><tr><th>Tanggal</th><th>Barang</th><th>Stok Sistem</th><th>Fisik</th><th>Selisih (pcs)</th><th>Catatan</th></tr></thead>
-                    <tbody id="stockOpnameReportBody"><tr><td colspan="6" class="empty-data">Belum ada hasil penyesuaian stock opname.</td></tr></tbody>
-                </table></div>
-            </div>
-
         </section>
 
 
