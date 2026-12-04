@@ -40,10 +40,16 @@ database Supabase.
 4. Periksa hasil pada tab **Actions**. Jika workflow gagal, perbaiki penyebabnya
    sebelum membuat migrasi susulan.
 
-Workflow ini tidak menjalankan ulang `backend/database.sql` atau
-`backend/database/database.sql`. Keduanya adalah skrip setup lama dan bukan
-migrasi incremental; menerapkannya otomatis pada database aktif dapat mengubah
-objek/data yang sudah ada.
+Workflow ini tidak menjalankan `backend/database.sql`. File tersebut adalah
+snapshot setup lengkap untuk project Supabase baru yang masih kosong, bukan
+migrasi incremental. Jangan jalankan file itu pada database aktif karena dapat
+mengubah objek yang sudah ada.
+
+Menjalankan snapshot melalui SQL Editor tidak mencatat versi migrasi pada tabel
+riwayat Supabase. Sebelum mengaktifkan workflow untuk project baru tersebut,
+selaraskan riwayat migrasi dengan snapshot menggunakan Supabase CLI
+(`supabase migration repair`). Jangan biarkan `supabase db push` mencoba ulang
+migrasi-migrasi lama; beberapa di antaranya khusus untuk memperbaiki data historis.
 
 ## Sebelum mengaktifkan produksi
 
@@ -51,8 +57,9 @@ objek/data yang sudah ada.
   produksi ditinjau sebelum di-merge.
 - Gunakan database/project pengembangan untuk menguji migrasi terlebih dahulu.
 - Project Supabase aktif yang sudah dibuat secara manual menjadi baseline.
-  Jangan menambahkan ulang skema awal penuh sebagai migrasi produksi. Siapkan
-  baseline terpisah jika kelak perlu membuat database baru hanya dari migrasi.
+  Jangan menambahkan ulang skema awal penuh sebagai migrasi produksi. Untuk
+  project baru gunakan `backend/database.sql`; untuk project aktif gunakan
+  migrasi incremental di `supabase/migrations/`.
 - Secret GitHub hanya bisa ditambahkan oleh pemilik atau administrator
   repository; workflow akan berhenti dengan pesan yang jelas jika secret belum
   tersedia.

@@ -283,7 +283,7 @@ Row Level Security (RLS) diaktifkan pada tabel data awal maupun tabel baru suppl
 
 Autentikasi menggunakan Supabase Auth email/kata sandi. Buat akun pemilik dan pegawai secara manual melalui **Supabase Dashboard → Authentication → Users** dan nonaktifkan pendaftaran publik di pengaturan Authentication. Jangan membagikan `service_role` key ke frontend; frontend hanya menggunakan publishable/anon key, yang dibatasi oleh grant dan kebijakan RLS.
 
-Untuk project database baru, jalankan `backend/database.sql`, lalu migrasi `supabase/migrations/20261127030000_boutique_ready_to_sell_inventory.sql`. Pada project lama, terapkan migrasi tersebut satu kali. Jangan menjalankan ulang skema awal sebagai pengganti migrasi. Untuk memulai dengan database operasional kosong, jalankan `supabase/reset_operational_data.sql` melalui SQL Editor setelah seluruh migrasi selesai. Skrip ini mengosongkan tabel operasional yang tersedia dan mereset sequence, tetapi mempertahankan akun Auth, skema, serta konfigurasi. Penghapusan bersifat permanen. Menyembunyikan tampilan aplikasi tanpa menerapkan kebijakan RLS tidak cukup untuk melindungi data.
+Untuk project database baru yang masih kosong, jalankan hanya `backend/database.sql`; file ini sudah memuat skema lengkap versi aplikasi saat ini. Pada project yang sudah berjalan, terapkan migrasi incremental dari `supabase/migrations/` melalui workflow GitHub Actions. Jangan menjalankan ulang setup lengkap pada database aktif atau menggabungkan migrasi yang sudah pernah diterapkan. Untuk memulai dengan database operasional kosong, jalankan `supabase/reset_operational_data.sql` melalui SQL Editor setelah seluruh migrasi selesai. Skrip ini mengosongkan tabel operasional yang tersedia dan mereset sequence, tetapi mempertahankan akun Auth, skema, serta konfigurasi. Penghapusan bersifat permanen. Menyembunyikan tampilan aplikasi tanpa menerapkan kebijakan RLS tidak cukup untuk melindungi data.
 
 ## 9. Data Awal
 
@@ -300,4 +300,3 @@ Skema ini mendukung katalog pakaian, supplier, pembelian, penjualan, retur suppl
 Skema yang didokumentasikan tersedia pada:
 
 - `backend/database.sql`
-- `backend/database/database.sql`

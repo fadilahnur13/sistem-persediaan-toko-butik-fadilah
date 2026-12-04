@@ -21,12 +21,27 @@ Aplikasi web Fadilah Boutique untuk mengelola persediaan pakaian siap jual. Fron
 2. Masuk menggunakan akun email yang sudah dibuat oleh pengelola di **Supabase → Authentication → Users**. Aplikasi tidak menyediakan pendaftaran akun.
 3. Pengguna yang masuk mengakses data butik yang sama di project Supabase.
 
-Untuk project database baru, jalankan `backend/database.sql` melalui **Supabase → SQL Editor**, lalu jalankan migrasi `supabase/migrations/20261127030000_boutique_ready_to_sell_inventory.sql`. Skrip setup tidak mengisi data contoh. Pada project yang sudah berjalan, terapkan migrasi tersebut terlebih dahulu. Untuk mengosongkan seluruh data operasional dan mulai dari nol, jalankan `supabase/reset_operational_data.sql` melalui SQL Editor setelah seluruh migrasi selesai. Skrip reset menghapus data bahan, barang, supplier, transaksi, opname, jurnal, dan lapisan persediaan, serta mereset nomor urut; akun login, skema, dan konfigurasi tetap ada. Penghapusan ini permanen. Konfigurasi URL project dan publishable/anon key aplikasi berada di `frontend/js/config.js`. Jangan pernah menaruh password database atau `service_role` key di frontend.
+Untuk project database baru yang masih kosong, jalankan **hanya** `backend/database.sql`
+melalui **Supabase → SQL Editor**. File ini berisi setup skema lengkap untuk versi
+aplikasi saat ini dan tidak mengisi data contoh. Jangan jalankan file setup ini pada
+database yang sudah berisi data. Untuk project yang sudah berjalan, biarkan migrasi
+di `supabase/migrations/` diterapkan berurutan melalui workflow GitHub Actions;
+jangan gabungkan atau jalankan ulang migrasi lama secara manual.
+Jika project baru akan memakai workflow tersebut, selaraskan dahulu riwayat migrasi
+Supabase dengan snapshot setup ini agar migrasi lama tidak dicoba ulang.
+
+Untuk mengosongkan seluruh data operasional dan mulai dari nol, jalankan
+`supabase/reset_operational_data.sql` melalui SQL Editor setelah seluruh migrasi
+selesai. Skrip reset menghapus data bahan, barang, supplier, transaksi, opname,
+jurnal, dan lapisan persediaan, serta mereset nomor urut; akun login, skema, dan
+konfigurasi tetap ada. Penghapusan ini permanen. Konfigurasi URL project dan
+publishable/anon key aplikasi berada di `frontend/js/config.js`. Jangan pernah
+menaruh password database atau `service_role` key di frontend.
 
 ## Deploy dan migrasi
 
 - GitHub Actions menerbitkan folder `frontend` ke GitHub Pages pada push ke branch `main`.
-- Skema awal diterapkan sekali secara manual menggunakan `backend/database.sql`.
+- Setup database baru dilakukan sekali secara manual menggunakan `backend/database.sql`.
 - Migrasi berikutnya dapat dibuat sebagai file timestamp `.sql` di `supabase/migrations/`. Workflow migrasi membutuhkan repository secret `SUPABASE_DB_URL` dan hanya menjalankan migrasi incremental—bukan mengulang skrip setup awal.
 - Petunjuk migrasi lebih lengkap ada di [backend/docs/github-supabase-migrations.md](backend/docs/github-supabase-migrations.md).
 
@@ -35,8 +50,7 @@ Untuk project database baru, jalankan `backend/database.sql` melalui **Supabase 
 ```text
 ├── .github/workflows/       # Deploy GitHub Pages dan migrasi Supabase
 ├── backend/
-│   ├── database.sql         # Skema dan setup database
-│   ├── database/            # Salinan skema database
+│   ├── database.sql         # Setup lengkap untuk database Supabase baru
 │   └── docs/                # Dokumentasi database
 ├── frontend/
 │   ├── css/
