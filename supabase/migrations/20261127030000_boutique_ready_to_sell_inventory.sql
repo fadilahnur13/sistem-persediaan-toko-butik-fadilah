@@ -1,3 +1,5 @@
+-- Add ready-to-sell inventory workflows and LIFO valuation for boutique products.
+
 ALTER TABLE public.barang_jadi
     ADD COLUMN IF NOT EXISTS stok_minimum INTEGER NOT NULL DEFAULT 1;
 
