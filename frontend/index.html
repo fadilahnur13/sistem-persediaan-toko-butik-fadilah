@@ -74,6 +74,7 @@
 
                 <p class="sidebar-label">Master data</p>
                 <button class="nav-button" data-page="barang-jadi" data-nav-id="barang-jadi" onclick="showPage('barang-jadi')" aria-label="Barang Jadi" title="Barang Jadi"><span class="sidebar-icon sidebar-icon-product" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path class="product-hanger" d="M24 5.5a3 3 0 0 0-3 3c0 1.1.6 2 1.5 2.5v3L8.7 20.5a1.5 1.5 0 0 0 1.4 2.7L24 16.5l13.9 6.7a1.5 1.5 0 1 0 1.3-2.7L25.5 14v-3c.9-.5 1.5-1.4 1.5-2.5a3 3 0 0 0-3-3Z"/><path class="product-dress" fill-rule="evenodd" d="M14 16c2.3-.8 4.2-.3 6 1.2l4 8 4-8c1.8-1.5 3.7-2 6-1.2l-1.2 10.2c-.4 3-2.3 5.1-4.5 7.3L36 46H12l7.7-12.5c-2.2-2.2-4.1-4.3-4.5-7.3L14 16Zm4.9.4c.8 4.1 2.5 7.4 5.1 9.2 2.6-1.8 4.3-5.1 5.1-9.2-1.6 1.1-3.3 1.7-5.1 1.7s-3.5-.6-5.1-1.7Z"/></svg></span>Barang Jadi</button>
+                <button class="nav-button" data-page="bahan-baku" data-nav-id="bahan-baku" onclick="showPage('bahan-baku')" aria-label="Bahan Baku" title="Bahan Baku"><span class="sidebar-icon" aria-hidden="true">▧</span>Bahan Baku</button>
                 <button class="nav-button" data-page="supplier" data-nav-id="supplier" onclick="showPage('supplier')" aria-label="Data Supplier" title="Data Supplier"><span class="sidebar-icon" aria-hidden="true">▤</span>Data Supplier</button>
 
                 <p class="sidebar-label">Aktivitas stok</p>
@@ -103,7 +104,7 @@
                 <div class="welcome-copy">
                     <span class="welcome-kicker">RUANG SISTEM BUTIK</span>
                     <h1 id="currentPageTitle">Selamat Datang di Boutique</h1>
-                    <p id="currentPageDescription">Kelola stok pakaian, supplier, aktivitas, dan laporan butik.</p>
+                    <p id="currentPageDescription">Kelola bahan baku, barang jadi, mutasi, dan laporan persediaan butik.</p>
                 </div>
             </header>
 
@@ -124,9 +125,9 @@
 
                 <div class="dashboard-card">
                     <div>
-                        <h3>Nilai Aset Stok</h3>
+                        <h3>Nilai Aset Persediaan</h3>
                         <p id="totalNilaiAset" class="card-number">Rp0</p>
-                        <span>Nilai persediaan barang jadi</span>
+                        <span>Nilai total persediaan bahan baku dan barang jadi</span>
                     </div>
                 </div>
 
@@ -203,7 +204,7 @@
                 <div class="dashboard-panel-heading">
                     <div>
                         <h3>Aktivitas 7 Hari Terakhir</h3>
-                        <p>Pergerakan stok barang jadi terbaru.</p>
+                        <p>Pergerakan stok bahan baku dan barang jadi terbaru.</p>
                     </div>
                 </div>
                 <div class="dashboard-table-wrap">
@@ -463,6 +464,66 @@
 
         </section>
 
+        <section id="bahan-baku" class="page">
+            <div class="page-header">
+                <div>
+                    <h2>Master Bahan Baku</h2>
+                    <p>Kelola SKU, kategori, satuan ukur, dan batas minimum bahan persediaan.</p>
+                </div>
+                <button class="btn btn-primary" type="button" onclick="openBahanBakuForm()">+ Tambah Bahan Baku</button>
+            </div>
+            <div id="formBahanBaku" class="form-card hidden">
+                <h3 id="bahanBakuFormTitle">Tambah Bahan Baku</h3>
+                <form id="bahanBakuForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="kodeBahan">SKU Bahan</label>
+                            <input id="kodeBahan" maxlength="20" placeholder="Contoh: BB001" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="namaBahan">Nama Bahan</label>
+                            <input id="namaBahan" maxlength="100" placeholder="Contoh: Kain katun" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="jenisBahan">Kategori</label>
+                            <input id="jenisBahan" maxlength="50" placeholder="Contoh: Kain">
+                        </div>
+                        <div class="form-group">
+                            <label for="satuanBahan">Satuan Ukur</label>
+                            <input id="satuanBahan" list="satuanBahanOptions" maxlength="20" placeholder="meter, yard, pcs" required>
+                            <datalist id="satuanBahanOptions">
+                                <option value="meter"></option>
+                                <option value="yard"></option>
+                                <option value="pcs"></option>
+                                <option value="gulung"></option>
+                                <option value="kg"></option>
+                            </datalist>
+                        </div>
+                        <div class="form-group">
+                            <label for="stokMinimumBahan">Batas Stok Minimum</label>
+                            <input type="number" id="stokMinimumBahan" min="0" step="0.01" value="0" required>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn-primary" type="submit">Simpan</button>
+                        <button class="btn btn-secondary" type="button" onclick="closeBahanBakuForm()">Batal</button>
+                    </div>
+                </form>
+            </div>
+            <div class="content-card">
+                <div class="table-header">
+                    <h3>Daftar Bahan Baku</h3>
+                    <input type="search" id="searchBahanBaku" placeholder="Cari bahan..." oninput="searchBahanBaku()">
+                </div>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th>No</th><th>SKU</th><th>Nama Bahan</th><th>Kategori</th><th>Stok</th><th>Satuan</th><th>Batas Minimum</th><th>HPP Rata-rata</th><th>Aksi</th></tr></thead>
+                        <tbody id="tabelBahanBaku"><tr><td colspan="9" class="empty-data">Belum ada data bahan baku.</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
         <section id="supplier" class="page">
             <div class="page-header">
                 <div>
@@ -510,8 +571,8 @@
                 <form id="stockOpnameForm">
                     <div class="form-grid">
                         <div class="form-group"><label for="opnameTanggal">Tanggal</label><input type="date" id="opnameTanggal" required></div>
-                        <div class="form-group"><label for="opnameBarang">Barang</label><select id="opnameBarang" required><option value="">-- Pilih Barang --</option></select></div>
-                        <div class="form-group"><label for="opnameFisik">Jumlah Fisik</label><input type="number" id="opnameFisik" min="0" step="1" required></div>
+                        <div class="form-group"><label for="opnameBarang">Persediaan</label><select id="opnameBarang" required><option value="">-- Pilih Persediaan --</option></select></div>
+                        <div class="form-group"><label for="opnameFisik">Jumlah Fisik</label><input type="number" id="opnameFisik" min="0" step="0.01" required></div>
                         <div class="form-group full-width"><label for="opnameCatatan">Catatan</label><input id="opnameCatatan" maxlength="300" placeholder="Opsional"></div>
                     </div>
                     <div id="opnamePreview" class="form-hint full-width" aria-live="polite">Pilih barang untuk melihat stok sistem.</div>
@@ -573,7 +634,9 @@
                                 </option>
 
                                 <option value="masuk_barang">Stok Masuk Barang Jadi</option>
+                                <option value="masuk_bahan">Stok Masuk Bahan Baku</option>
                                 <option value="keluar">Penjualan / Stok Keluar</option>
+                                <option value="bahan_keluar">Pemakaian Bahan Baku</option>
                                 <option value="rusak">Rusak / Hilang</option>
                                 <option value="retur_pelanggan">Retur dari Pelanggan</option>
 
@@ -611,7 +674,7 @@
                         </div>
 
                         <div class="form-group" id="itemTransactionWrapper">
-                            <label for="itemTransaksi">SKU Varian</label>
+                            <label for="itemTransaksi">Item Persediaan</label>
                             <select id="itemTransaksi" required>
                             <option value="">-- Pilih SKU --</option>
                             </select>
@@ -646,7 +709,7 @@
                         </div>
 
                         <div class="form-group conditional-field" id="hargaPerolehanWrapper" hidden>
-                            <label for="hargaPerolehanTransaksi">HPP Masuk per Pcs (Rp)</label>
+                            <label for="hargaPerolehanTransaksi">Harga Perolehan per Satuan (Rp)</label>
                             <input type="number" id="hargaPerolehanTransaksi" min="1" step="1">
                         </div>
 
@@ -759,8 +822,8 @@
                 <h3>Kartu Persediaan FIFO</h3>
                 <div class="form-grid">
                     <div class="form-group">
-                        <label for="kartuPersediaanBarang">Barang</label>
-                        <select id="kartuPersediaanBarang"><option value="">-- Pilih Barang --</option></select>
+                        <label for="kartuPersediaanBarang">Persediaan</label>
+                        <select id="kartuPersediaanBarang"><option value="">-- Pilih Persediaan --</option></select>
                     </div>
                     <div class="form-group full-width">
                         <p id="kartuLapisanRingkasan">Pilih SKU varian untuk melihat mutasi dan sisa layer FIFO.</p>
@@ -795,13 +858,39 @@
 
             <div id="laporanPeringatan" class="report-warning" role="status" hidden></div>
 
+            <h3>Rekap Pemakaian Bahan Baku</h3>
+            <div class="report-grid">
+                <article class="report-card">
+                    <span>Persediaan Awal Bahan</span>
+                    <strong id="laporanBahanAwal">Rp0</strong>
+                </article>
+                <article class="report-card">
+                    <span>Pembelian Bahan</span>
+                    <strong id="laporanPembelianBahan">Rp0</strong>
+                </article>
+                <article class="report-card">
+                    <span>Penyesuaian Stok Bahan (Net)</span>
+                    <strong id="laporanPenyesuaianBahan">Rp0</strong>
+                </article>
+                <article class="report-card">
+                    <span>Persediaan Akhir Bahan</span>
+                    <strong id="laporanBahanAkhir">Rp0</strong>
+                </article>
+                <article class="report-card">
+                    <span>Biaya Pemakaian Bahan (FIFO)</span>
+                    <strong id="laporanPemakaianBahan">Rp0</strong>
+                </article>
+            </div>
+            <p class="form-hint">Rekonsiliasi: persediaan awal + pembelian + penyesuaian stok neto − persediaan akhir. Biaya pemakaian memakai nilai aktual pengeluaran bahan berdasarkan FIFO.</p>
+
+            <h3>HPP &amp; Laba Kotor Barang Jadi</h3>
             <div class="report-grid">
                 <article class="report-card">
                     <span>Penjualan Bersih Setelah Retur</span>
                     <strong id="laporanPenjualan">Rp0</strong>
                 </article>
                 <article class="report-card">
-                    <span>Harga Pokok Penjualan</span>
+                    <span>HPP Aktual Penjualan (FIFO)</span>
                     <strong id="laporanHpp">Rp0</strong>
                 </article>
                 <article class="report-card report-highlight">
@@ -809,23 +898,23 @@
                     <strong id="laporanLabaKotor">Rp0</strong>
                 </article>
                 <article class="report-card">
-                    <span>Persediaan Awal</span>
+                    <span>Persediaan Awal Barang Jadi</span>
                     <strong id="laporanPersediaanAwal">Rp0</strong>
                 </article>
                 <article class="report-card">
-                    <span>Total Barang Masuk</span>
+                    <span>Barang Jadi Masuk</span>
                     <strong id="laporanPembelian">Rp0</strong>
                 </article>
                 <article class="report-card">
-                    <span>Penyesuaian Opname (Net)</span>
+                    <span>Penyesuaian Stok Barang Jadi (Net)</span>
                     <strong id="laporanPenyesuaian">Rp0</strong>
                 </article>
                 <article class="report-card">
-                    <span>Persediaan Akhir</span>
+                    <span>Persediaan Akhir Barang Jadi</span>
                     <strong id="laporanNilaiPersediaan">Rp0</strong>
                 </article>
             </div>
-            <p class="form-hint">Laba kotor aktual = penjualan bersih setelah retur − HPP FIFO. Harga jual berasal dari master varian.</p>
+            <p class="form-hint">HPP aktual mengikuti layer FIFO barang jadi; bahan baku dilaporkan terpisah agar nilainya tidak dihitung ulang ke HPP penjualan. Laba kotor = penjualan bersih setelah retur − HPP aktual.</p>
 
             <div class="content-card">
                 <h3>Ringkasan Jurnal HPP</h3>
@@ -863,6 +952,17 @@
             id="persediaan"
             class="page">
 
+            <div class="report-grid">
+                <article class="report-card">
+                    <span>Total Nilai Persediaan Bahan Baku</span>
+                    <strong id="nilaiPersediaanBahanBaku">Rp0</strong>
+                </article>
+                <article class="report-card">
+                    <span>Total Nilai Persediaan Barang Jadi</span>
+                    <strong id="nilaiPersediaanBarangJadi">Rp0</strong>
+                </article>
+            </div>
+
             <div class="content-card">
 
                 <div class="table-header">
@@ -886,11 +986,11 @@
                                 <th>No</th>
 
                                 <th>SKU</th>
-                                <th>Nama Produk</th>
-                                <th>Kategori</th>
-                                <th>Ukuran</th>
-                                <th>Warna</th>
+                                <th>Jenis Persediaan</th>
+                                <th>Nama Item</th>
+                                <th>Kategori / Varian</th>
                                 <th>Stok Akhir</th>
+                                <th>Satuan</th>
                                 <th>HPP Rata-rata</th>
                                 <th>Nilai Persediaan</th>
                                 <th>Harga Jual</th>

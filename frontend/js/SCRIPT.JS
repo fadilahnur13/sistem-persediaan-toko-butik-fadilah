@@ -9,9 +9,11 @@
 ===================================================== */
 
 let dataBarangJadi = [];
+let dataBahanBaku = [];
 let dataTransaksi = [];
 
 let editBarangJadiId = null;
+let editBahanBakuId = null;
 let currentAccountingReport = null;
 let lastLowStockNotificationSignature = null;
 let catalogCodeSuggestionRequest = 0;
@@ -206,6 +208,7 @@ async function initializeApplication() {
     }
 
     document.getElementById("supplierForm").addEventListener("submit", saveSupplier);
+    document.getElementById("bahanBakuForm").addEventListener("submit", saveBahanBaku);
     document.getElementById("stockOpnameForm").addEventListener("submit", saveStockOpname);
     document.getElementById("opnameBarang").addEventListener("change", updateStockOpnamePreview);
     document.getElementById("opnameFisik").addEventListener("input", updateStockOpnamePreview);
@@ -274,6 +277,12 @@ async function initializeApplication() {
         });
     }
 
+    document.getElementById("kodeBahan").addEventListener("focus", function () {
+        if (!editBahanBakuId && !this.value) {
+            suggestCatalogCode("BB", "kodeBahan", "bahan_baku", "kode_bahan");
+        }
+    });
+
     // Event form transaksi
     const transaksiForm =
         document.getElementById(
@@ -318,6 +327,8 @@ async function loadAllData() {
     try {
 
         await loadBarangJadi();
+
+        await loadBahanBaku();
 
         await loadTransaksi();
 
@@ -404,9 +415,13 @@ function showPage(pageId, navId = pageId) {
             "Barang Jadi",
             "Kelola SKU, kategori, warna, ukuran, harga jual, dan batas stok minimum."
         ],
+        "bahan-baku": [
+            "Bahan Baku",
+            "Kelola SKU bahan, kategori, satuan ukur, dan batas stok minimum."
+        ],
         supplier: [
             "Data Supplier",
-            "Kelola vendor, sumber internal butik, dan mitra penjahit."
+            "Kelola vendor dan sumber pembelian persediaan."
         ],
         "stock-opname": [
             "Stock Opname",
@@ -418,11 +433,11 @@ function showPage(pageId, navId = pageId) {
         ],
         transaksi: [
             "Transaksi Stok",
-            "Catat stok masuk barang jadi, penjualan, retur, dan penyesuaian stok."
+            "Catat pembelian, pemakaian, penjualan, retur, dan mutasi persediaan."
         ],
         persediaan: [
             "Laporan Persediaan",
-            "Rekap kuantitas dan nilai aset barang jadi berdasarkan sisa layer FIFO."
+            "Rekap nilai aset bahan baku dan barang jadi berdasarkan layer FIFO."
         ],
         laporan: [
             "Laporan HPP",
@@ -439,6 +454,8 @@ function showPage(pageId, navId = pageId) {
         loadAccountingReport();
     } else if (pageId === "barang-jadi") {
         loadBarangJadi();
+    } else if (pageId === "bahan-baku") {
+        loadBahanBaku();
     } else if (pageId === "supplier") {
         loadSuppliers();
     } else if (pageId === "stock-opname") {
@@ -604,7 +621,7 @@ async function deleteSupplier(id) {
 async function loadStockOpnames() {
     const { data, error } = await supabaseClient
         .from("stock_opname")
-        .select("tanggal, stok_sistem, stok_fisik, selisih, catatan, barang_jadi(nama_barang, kode_barang, warna, ukuran)")
+        .select("tanggal, stok_sistem, stok_fisik, selisih, catatan, barang_jadi(nama_barang, kode_barang, warna, ukuran), bahan_baku(nama_bahan, kode_bahan, satuan)")
         .order("tanggal", { ascending: false })
         .order("id_opname", { ascending: false });
     if (error) {
@@ -616,67 +633,101 @@ async function loadStockOpnames() {
     const reportBody = document.getElementById("stockOpnameReportBody");
     const opnames = data || [];
     const rows = opnames.length
-        ? opnames.map((item) => `
-            <tr>
-                <td>${escapeHTML(item.tanggal)}</td>
-                <td>${escapeHTML(item.barang_jadi
+        ? opnames.map((item) => {
+            const name = item.bahan_baku
+                ? `${item.bahan_baku.kode_bahan} - ${item.bahan_baku.nama_bahan}`
+                : item.barang_jadi
                     ? `${item.barang_jadi.kode_barang} - ${item.barang_jadi.nama_barang} / ${item.barang_jadi.warna || "-"} / ${item.barang_jadi.ukuran || "-"}`
-                    : "-")}</td>
-                <td>${item.stok_sistem}</td>
-                <td>${item.stok_fisik}</td>
-                <td>${item.selisih > 0 ? "+" : ""}${item.selisih}</td>
-                <td>${escapeHTML(item.catatan || "-")}</td>
-            </tr>
-        `).join("")
+                    : "-";
+            const unit = item.bahan_baku?.satuan || "pcs";
+            return `
+                <tr>
+                    <td>${escapeHTML(item.tanggal)}</td>
+                    <td>${escapeHTML(name)}</td>
+                    <td>${formatDashboardQuantity(item.stok_sistem)} ${escapeHTML(unit)}</td>
+                    <td>${formatDashboardQuantity(item.stok_fisik)} ${escapeHTML(unit)}</td>
+                    <td>${Number(item.selisih) > 0 ? "+" : ""}${formatDashboardQuantity(item.selisih)} ${escapeHTML(unit)}</td>
+                    <td>${escapeHTML(item.catatan || "-")}</td>
+                </tr>
+            `;
+        }).join("")
         : '<tr><td colspan="6" class="empty-data">Belum ada stock opname.</td></tr>';
     body.innerHTML = rows;
     if (reportBody) reportBody.innerHTML = rows;
+}
+
+function parseInventorySelection(value) {
+    const [type, idText] = String(value || "").split("-");
+    const id = Number(idText);
+    const item = type === "bahan"
+        ? dataBahanBaku.find((record) => Number(record.id_bahan) === id)
+        : type === "barang"
+            ? dataBarangJadi.find((record) => Number(record.id_barang) === id)
+            : null;
+    return { type, id, item };
+}
+
+function getInventoryItemLabel(item, type) {
+    return type === "bahan"
+        ? `${item.kode_bahan} - ${item.nama_bahan}`
+        : `${item.kode_barang} - ${item.nama_barang} / ${item.warna || "-"} / ${item.ukuran || "-"}`;
 }
 
 function populateStockOpnameOptions() {
     const select = document.getElementById("opnameBarang");
     if (!select) return;
     const selected = select.value;
-    select.innerHTML = '<option value="">-- Pilih Barang --</option>';
+    select.innerHTML = '<option value="">-- Pilih Persediaan --</option>';
     dataBarangJadi.forEach((item) => {
         select.add(new Option(
-            `${item.kode_barang} - ${item.nama_barang} / ${item.warna || "-"} / ${item.ukuran || "-"} (stok ${item.stok} pcs)`,
-            item.id_barang
+            `${getInventoryItemLabel(item, "barang")} (stok ${formatDashboardQuantity(item.stok)} pcs)`,
+            `barang-${item.id_barang}`
         ));
     });
-    if (dataBarangJadi.some((item) => String(item.id_barang) === selected)) select.value = selected;
+    dataBahanBaku.forEach((item) => {
+        select.add(new Option(
+            `${getInventoryItemLabel(item, "bahan")} (stok ${formatDashboardQuantity(item.stok)} ${item.satuan})`,
+            `bahan-${item.id_bahan}`
+        ));
+    });
+    if (Array.from(select.options).some((option) => option.value === selected)) select.value = selected;
 }
 
 function updateStockOpnamePreview() {
-    const productId = Number(document.getElementById("opnameBarang").value);
+    const selected = parseInventorySelection(document.getElementById("opnameBarang").value);
     const physical = Number(document.getElementById("opnameFisik").value);
-    const item = dataBarangJadi.find((product) => Number(product.id_barang) === productId);
+    const item = selected.item;
     const preview = document.getElementById("opnamePreview");
     if (!item) {
-        preview.textContent = "Pilih barang untuk melihat stok sistem.";
+        preview.textContent = "Pilih persediaan untuk melihat stok sistem.";
         return;
     }
+    const unit = selected.type === "bahan" ? item.satuan : "pcs";
     const difference = Number.isFinite(physical) ? physical - Number(item.stok) : null;
     preview.textContent = difference === null
-        ? `Stok sistem: ${item.stok} pcs. Masukkan jumlah fisik untuk melihat selisih.`
-        : `Stok sistem: ${item.stok} pcs. Selisih: ${difference > 0 ? "+" : ""}${difference} pcs.`;
+        ? `Stok sistem: ${formatDashboardQuantity(item.stok)} ${unit}. Masukkan jumlah fisik untuk melihat selisih.`
+        : `Stok sistem: ${formatDashboardQuantity(item.stok)} ${unit}. Selisih: ${difference > 0 ? "+" : ""}${formatDashboardQuantity(difference)} ${unit}.`;
 }
 
 async function saveStockOpname(event) {
     event.preventDefault();
     const date = document.getElementById("opnameTanggal").value;
-    const productId = Number(document.getElementById("opnameBarang").value);
+    const selected = parseInventorySelection(document.getElementById("opnameBarang").value);
     const physical = Number(document.getElementById("opnameFisik").value);
     const note = document.getElementById("opnameCatatan").value.trim() || null;
-    if (!date || !productId || !Number.isInteger(physical) || physical < 0) {
-        showNotification("Isi tanggal, barang, dan jumlah fisik berupa bilangan bulat nol atau lebih.", "warning");
+    const validPrecision = selected.type === "bahan"
+        ? Math.round(physical * 100) === physical * 100
+        : Number.isInteger(physical);
+    if (!date || !selected.item || !Number.isFinite(physical) || !validPrecision || physical < 0) {
+        showNotification("Isi tanggal dan jumlah fisik yang valid; barang jadi harus bilangan bulat.", "warning");
         return;
     }
     const { error } = await supabaseClient.rpc("catat_stock_opname", {
         p_tanggal: date,
-        p_id_barang: productId,
+        p_id_item: selected.id,
         p_stok_fisik: physical,
-        p_catatan: note
+        p_catatan: note,
+        p_jenis_item: selected.type === "bahan" ? "BAHAN_BAKU" : "BARANG_JADI"
     });
     if (error) {
         console.error("Gagal menyimpan stock opname:", error);
@@ -688,7 +739,7 @@ async function saveStockOpname(event) {
     form.dataset.dirty = "false";
     document.getElementById("opnameTanggal").value = getTodayDateString();
     showNotification("Stock opname dan penyesuaian stok berhasil disimpan.", "success");
-    await Promise.all([loadStockOpnames(), loadBarangJadi(), loadPersediaan(), loadDashboard(), loadTransaksi()]);
+    await Promise.all([loadStockOpnames(), loadBarangJadi(), loadBahanBaku(), loadPersediaan(), loadDashboard(), loadTransaksi()]);
     populateStockOpnameOptions();
     updateStockOpnamePreview();
 }
@@ -697,30 +748,36 @@ function populateInventoryCardOptions() {
     const select = document.getElementById("kartuPersediaanBarang");
     if (!select) return;
     const selected = select.value;
-    select.innerHTML = '<option value="">-- Pilih SKU Varian --</option>';
+    select.innerHTML = '<option value="">-- Pilih Persediaan --</option>';
     dataBarangJadi.forEach((item) => {
         select.add(new Option(
             `${item.kode_barang} - ${item.nama_barang} / ${item.warna || "-"} / ${item.ukuran || "-"}`,
             `barang-${item.id_barang}`
         ));
     });
+    dataBahanBaku.forEach((item) => {
+        select.add(new Option(
+            `${item.kode_bahan} - ${item.nama_bahan} (${item.satuan})`,
+            `bahan-${item.id_bahan}`
+        ));
+    });
     if (Array.from(select.options).some((option) => option.value === selected)) select.value = selected;
 }
 
 async function loadInventoryCard() {
-    const [, itemIdText] = document.getElementById("kartuPersediaanBarang").value.split("-");
-    const itemId = Number(itemIdText);
+    const selected = parseInventorySelection(document.getElementById("kartuPersediaanBarang").value);
+    const itemId = selected.id;
+    const item = selected.item;
+    const itemField = selected.type === "bahan" ? "id_bahan" : "id_barang";
     const body = document.getElementById("kartuPersediaanBody");
-    const item = dataBarangJadi.find((record) => Number(record.id_barang) === itemId);
     if (!item || !itemId) {
-        body.innerHTML = '<tr><td colspan="7" class="empty-data">Pilih barang untuk melihat kartu persediaan.</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" class="empty-data">Pilih persediaan untuk melihat kartu FIFO.</td></tr>';
         return;
     }
 
     let transactions;
     let layers;
     let usages;
-    const itemField = "id_barang";
     try {
         [transactions, layers, usages] = await Promise.all([
             fetchAllSupabaseRows(supabaseClient.from("transaksi")
@@ -755,8 +812,14 @@ async function loadInventoryCard() {
         return;
     }
 
-    const incoming = new Set(["MASUK_BARANG", "OPNAME_MASUK", "SALDO_AWAL", "PENILAIAN_AWAL"]);
-    const outgoing = new Set(["KELUAR", "RETUR_SUPPLIER", "RUSAK", "OPNAME_KELUAR"]);
+    const incoming = new Set([
+        "MASUK", "MASUK_BARANG", "OPNAME_MASUK", "OPNAME_MASUK_BAHAN",
+        "SALDO_AWAL", "PENILAIAN_AWAL"
+    ]);
+    const outgoing = new Set([
+        "BAHAN_KELUAR", "KELUAR", "RETUR_SUPPLIER", "RUSAK",
+        "OPNAME_KELUAR", "OPNAME_KELUAR_BAHAN"
+    ]);
     const usageByTransaction = new Map();
     usages.forEach((usage) => {
         const list = usageByTransaction.get(Number(usage.id_transaksi)) || [];
@@ -785,7 +848,7 @@ async function loadInventoryCard() {
             : 0;
         const quantityOut = outgoing.has(type) ? Number(transaction.jumlah) : 0;
         const createdLayers = layersByTransaction.get(transactionId) || [];
-        const unit = item.satuan || "pcs";
+        const unit = selected.type === "bahan" ? item.satuan : "pcs";
         const layerDetail = createdLayers.map((layer) =>
             `${layer.jumlah_awal} ${unit} × ${formatRupiah(layer.harga_perolehan_satuan)}`
         ).join("; ");
@@ -793,12 +856,16 @@ async function loadInventoryCard() {
             `${usage.jumlah_keluar} ${unit} × ${formatRupiah(usage.harga_perolehan_satuan)} (${usage.metode_hpp}, lapisan #${usage.id_lapisan})`
         ).join("; ");
         const labels = {
+            MASUK: "Pembelian bahan baku",
+            BAHAN_KELUAR: "Pemakaian bahan baku",
             MASUK_BARANG: "Stok masuk",
             KELUAR: "Penjualan",
             RETUR_SUPPLIER: "Retur supplier",
             RUSAK: "Rusak/cacat",
             OPNAME_MASUK: "Opname - penambahan",
             OPNAME_KELUAR: "Opname - pengurangan",
+            OPNAME_MASUK_BAHAN: "Opname bahan - penambahan",
+            OPNAME_KELUAR_BAHAN: "Opname bahan - pengurangan",
             SALDO_AWAL: "Saldo awal",
             PENILAIAN_AWAL: "Penilaian saldo awal",
             RETUR_PELANGGAN: customerReturnSellable
@@ -851,10 +918,12 @@ async function loadInventoryCard() {
     const layerValue = remainingLayers.reduce((sum, layer) =>
         sum + Number(layer.jumlah_sisa) * Number(layer.harga_perolehan_satuan), 0);
     const layerText = remainingLayers.length
-        ? remainingLayers.map((layer) => `${layer.jumlah_sisa} ${item.satuan || "pcs"} × ${formatRupiah(layer.harga_perolehan_satuan)} (${layer.tanggal}, ${layer.metode_asal})`).join("; ")
+        ? remainingLayers.map((layer) => `${layer.jumlah_sisa} ${selected.type === "bahan" ? item.satuan : "pcs"} × ${formatRupiah(layer.harga_perolehan_satuan)} (${layer.tanggal}, ${layer.metode_asal})`).join("; ")
         : "Tidak ada lapisan bernilai yang tersisa.";
+    const itemName = getInventoryItemLabel(item, selected.type);
+    const unit = selected.type === "bahan" ? item.satuan : "pcs";
     document.getElementById("kartuLapisanRingkasan").textContent =
-        `${item.kode_barang} — ${item.nama_barang} (${item.warna || "-"} / ${item.ukuran || "-"}): ${item.stok} pcs. Nilai lapisan FIFO tersisa ${formatRupiah(layerValue)}. Lapisan tertua digunakan lebih dahulu: ${layerText}`;
+        `${itemName}: ${formatDashboardQuantity(item.stok)} ${unit}. Nilai lapisan FIFO tersisa ${formatRupiah(layerValue)}. Lapisan tertua digunakan lebih dahulu: ${layerText}`;
 }
 
 function getTodayDateString() {
@@ -970,7 +1039,7 @@ async function loadAccountingReport() {
     try {
         const [transactions, journal, products, layers] = await Promise.all([
             fetchAllSupabaseRows(supabaseClient.from("transaksi")
-                .select("id_transaksi, tanggal, jenis_transaksi, id_barang, jumlah, kondisi_retur, nilai_persediaan, nilai_penjualan, nilai_refund")),
+                .select("id_transaksi, tanggal, jenis_transaksi, id_barang, id_bahan, jumlah, kondisi_retur, nilai_persediaan, nilai_penjualan, nilai_refund")),
             fetchAllSupabaseRows(supabaseClient.from("jurnal_umum")
                 .select("id_transaksi, tanggal, akun, debit, kredit, keterangan")
                 .gte("tanggal", from)
@@ -981,15 +1050,21 @@ async function loadAccountingReport() {
                 .select("id_barang, kode_barang, nama_barang, kategori, ukuran, warna, harga_jual, stok")
                 .order("nama_barang", { ascending: true })),
             fetchAllSupabaseRows(supabaseClient.from("lapisan_persediaan_fifo")
-                .select("id_barang, jumlah_sisa, harga_perolehan_satuan")
-                .not("id_barang", "is", null)
+                .select("id_barang, id_bahan, jumlah_sisa, harga_perolehan_satuan")
                 .gt("jumlah_sisa", 0))
         ]);
+        const materials = await fetchAllSupabaseRows(supabaseClient.from("bahan_baku")
+            .select("id_bahan, kode_bahan, nama_bahan, jenis_bahan, satuan, stok")
+            .order("nama_bahan", { ascending: true }));
 
         const periodTransactions = transactions.filter((item) =>
-            item.tanggal >= from && item.tanggal <= through && item.id_barang !== null
+            item.tanggal >= from && item.tanggal <= through
         );
-        const sales = periodTransactions.reduce((sum, item) => {
+        const finishedGoodsTransactions = (items) => items.filter((item) => item.id_barang !== null);
+        const rawMaterialTransactions = (items) => items.filter((item) => item.id_bahan !== null);
+        const finishedGoodsPeriod = finishedGoodsTransactions(periodTransactions);
+        const rawMaterialPeriod = rawMaterialTransactions(periodTransactions);
+        const sales = finishedGoodsPeriod.reduce((sum, item) => {
             if (item.jenis_transaksi === "KELUAR") {
                 return sum + Number(item.nilai_penjualan || 0);
             }
@@ -998,10 +1073,10 @@ async function loadAccountingReport() {
             }
             return sum;
         }, 0);
-        const refunds = periodTransactions
+        const refunds = finishedGoodsPeriod
             .filter((item) => item.jenis_transaksi === "RETUR_PELANGGAN")
             .reduce((sum, item) => sum + Number(item.nilai_refund || 0), 0);
-        const hpp = periodTransactions.reduce((sum, item) => {
+        const hpp = finishedGoodsPeriod.reduce((sum, item) => {
             if (item.jenis_transaksi === "KELUAR") {
                 return sum + Number(item.nilai_persediaan || 0);
             }
@@ -1010,10 +1085,10 @@ async function loadAccountingReport() {
             }
             return sum;
         }, 0);
-        const purchases = periodTransactions
+        const purchases = finishedGoodsPeriod
             .filter((item) => item.jenis_transaksi === "MASUK_BARANG")
             .reduce((sum, item) => sum + Number(item.nilai_persediaan || 0), 0);
-        const adjustmentTransactions = periodTransactions.filter((item) =>
+        const adjustmentTransactions = finishedGoodsPeriod.filter((item) =>
             ["OPNAME_MASUK", "OPNAME_KELUAR"].includes(item.jenis_transaksi)
         );
         const adjustments = adjustmentTransactions.reduce((sum, item) =>
@@ -1022,9 +1097,9 @@ async function loadAccountingReport() {
                 : -Number(item.nilai_persediaan || 0)), 0);
         const currentInventoryValue = layers.reduce((sum, layer) =>
             sum + Number(layer.jumlah_sisa) * Number(layer.harga_perolehan_satuan), 0);
-        const inventoryMovement = (item) => {
+        const finishedGoodsMovement = (item) => {
             const value = Number(item.nilai_persediaan || 0);
-            if (["MASUK_BARANG", "PRODUKSI", "OPNAME_MASUK", "SALDO_AWAL", "PENILAIAN_AWAL"].includes(item.jenis_transaksi)) {
+            if (["MASUK_BARANG", "OPNAME_MASUK", "SALDO_AWAL", "PENILAIAN_AWAL"].includes(item.jenis_transaksi)) {
                 return value;
             }
             if (item.jenis_transaksi === "RETUR_PELANGGAN" && item.kondisi_retur === "LAYAK_JUAL") {
@@ -1035,15 +1110,52 @@ async function loadAccountingReport() {
             }
             return 0;
         };
-        const openingInventory = currentInventoryValue - transactions
-            .filter((item) => item.id_barang !== null && item.tanggal >= from)
-            .reduce((sum, item) => sum + inventoryMovement(item), 0);
-        const endingInventory = currentInventoryValue - transactions
-            .filter((item) => item.id_barang !== null && item.tanggal > through)
-            .reduce((sum, item) => sum + inventoryMovement(item), 0);
+        const rawMaterialMovement = (item) => {
+            const value = Number(item.nilai_persediaan || 0);
+            if (["MASUK", "OPNAME_MASUK_BAHAN", "SALDO_AWAL", "PENILAIAN_AWAL"].includes(item.jenis_transaksi)) {
+                return value;
+            }
+            if (["BAHAN_KELUAR", "OPNAME_KELUAR_BAHAN"].includes(item.jenis_transaksi)) {
+                return -value;
+            }
+            return 0;
+        };
+        const finishedGoodsLayers = layers.filter((layer) => layer.id_barang !== null);
+        const rawMaterialLayers = layers.filter((layer) => layer.id_bahan !== null);
+        const finishedGoodsCurrentValue = finishedGoodsLayers.reduce((sum, layer) =>
+            sum + Number(layer.jumlah_sisa) * Number(layer.harga_perolehan_satuan), 0);
+        const rawMaterialCurrentValue = rawMaterialLayers.reduce((sum, layer) =>
+            sum + Number(layer.jumlah_sisa) * Number(layer.harga_perolehan_satuan), 0);
+        const openingInventory = finishedGoodsCurrentValue - finishedGoodsTransactions(transactions)
+            .filter((item) => item.tanggal >= from)
+            .reduce((sum, item) => sum + finishedGoodsMovement(item), 0);
+        const endingInventory = finishedGoodsCurrentValue - finishedGoodsTransactions(transactions)
+            .filter((item) => item.tanggal > through)
+            .reduce((sum, item) => sum + finishedGoodsMovement(item), 0);
+        const rawMaterialOpening = rawMaterialCurrentValue - rawMaterialTransactions(transactions)
+            .filter((item) => item.tanggal >= from)
+            .reduce((sum, item) => sum + rawMaterialMovement(item), 0);
+        const rawMaterialEnding = rawMaterialCurrentValue - rawMaterialTransactions(transactions)
+            .filter((item) => item.tanggal > through)
+            .reduce((sum, item) => sum + rawMaterialMovement(item), 0);
+        const rawMaterialPurchases = rawMaterialPeriod
+            .filter((item) => item.jenis_transaksi === "MASUK")
+            .reduce((sum, item) => sum + Number(item.nilai_persediaan || 0), 0);
+        const rawMaterialAdjustments = rawMaterialPeriod
+            .filter((item) => ["OPNAME_MASUK_BAHAN", "OPNAME_KELUAR_BAHAN"].includes(item.jenis_transaksi))
+            .reduce((sum, item) => sum + (item.jenis_transaksi === "OPNAME_MASUK_BAHAN"
+                ? Number(item.nilai_persediaan || 0)
+                : -Number(item.nilai_persediaan || 0)), 0);
+        const rawMaterialUsage = rawMaterialPeriod
+            .filter((item) => item.jenis_transaksi === "BAHAN_KELUAR")
+            .reduce((sum, item) => sum + Number(item.nilai_persediaan || 0), 0);
+        const rawMaterialReconciliation = rawMaterialOpening + rawMaterialPurchases
+            + rawMaterialAdjustments - rawMaterialEnding;
         const layerTotals = new Map();
         layers.forEach((layer) => {
-            const key = `barang-${layer.id_barang}`;
+            const key = layer.id_bahan !== null
+                ? `bahan-${layer.id_bahan}`
+                : `barang-${layer.id_barang}`;
             const current = layerTotals.get(key) || 0;
             layerTotals.set(
                 key,
@@ -1057,6 +1169,7 @@ async function loadAccountingReport() {
                 type: "Barang Jadi",
                 code: item.kode_barang,
                 name: `${item.nama_barang} / ${item.warna || "-"} / ${item.ukuran || "-"}`,
+                category: item.kategori || "-",
                 unit: "pcs",
                 salePrice: Number(item.harga_jual || 0),
                 stock: stock,
@@ -1064,10 +1177,26 @@ async function loadAccountingReport() {
                 value: value
             };
         });
-        const unvaluedItems = inventoryItems.filter(
+        const rawMaterialInventoryItems = materials.map((item) => {
+            const stock = Number(item.stok || 0);
+            const value = layerTotals.get(`bahan-${item.id_bahan}`) || 0;
+            return {
+                type: "Bahan Baku",
+                code: item.kode_bahan,
+                name: item.nama_bahan,
+                category: item.jenis_bahan || "-",
+                unit: item.satuan,
+                stock: stock,
+                unitCost: stock > 0 ? value / stock : 0,
+                value: value,
+                salePrice: null
+            };
+        });
+        const allInventoryItems = rawMaterialInventoryItems.concat(inventoryItems);
+        const unvaluedItems = allInventoryItems.filter(
             (item) => item.stock > 0 && item.value <= 0
         );
-        const legacySales = periodTransactions.filter(
+        const legacySales = finishedGoodsPeriod.filter(
             (item) => item.jenis_transaksi === "KELUAR" && Number(item.nilai_penjualan || 0) <= 0
         ).length;
         const totalDebit = journal.reduce((sum, item) => sum + Number(item.debit || 0), 0);
@@ -1080,6 +1209,13 @@ async function loadAccountingReport() {
         document.getElementById("laporanPembelian").textContent = formatRupiah(purchases);
         document.getElementById("laporanPenyesuaian").textContent = formatRupiah(adjustments);
         document.getElementById("laporanNilaiPersediaan").textContent = formatRupiah(endingInventory);
+        document.getElementById("laporanBahanAwal").textContent = formatRupiah(rawMaterialOpening);
+        document.getElementById("laporanPembelianBahan").textContent = formatRupiah(rawMaterialPurchases);
+        document.getElementById("laporanPenyesuaianBahan").textContent = formatRupiah(rawMaterialAdjustments);
+        document.getElementById("laporanBahanAkhir").textContent = formatRupiah(rawMaterialEnding);
+        document.getElementById("laporanPemakaianBahan").textContent = formatRupiah(rawMaterialUsage);
+        document.getElementById("nilaiPersediaanBahanBaku").textContent = formatRupiah(rawMaterialCurrentValue);
+        document.getElementById("nilaiPersediaanBarangJadi").textContent = formatRupiah(finishedGoodsCurrentValue);
         document.getElementById("totalDebit").textContent = formatRupiah(totalDebit);
         document.getElementById("totalKredit").textContent = formatRupiah(totalCredit);
         currentAccountingReport = {
@@ -1093,9 +1229,15 @@ async function loadAccountingReport() {
             purchases: purchases,
             adjustments: adjustments,
             endingInventory: endingInventory,
+            rawMaterialOpening: rawMaterialOpening,
+            rawMaterialPurchases: rawMaterialPurchases,
+            rawMaterialAdjustments: rawMaterialAdjustments,
+            rawMaterialEnding: rawMaterialEnding,
+            rawMaterialUsage: rawMaterialUsage,
+            rawMaterialReconciliation: rawMaterialReconciliation,
             totalDebit: totalDebit,
             totalCredit: totalCredit,
-            inventoryItems: inventoryItems,
+            inventoryItems: allInventoryItems,
             journal: journal
         };
         exportButton.disabled = false;
@@ -1111,6 +1253,9 @@ async function loadAccountingReport() {
         }
         if (Math.abs(totalDebit - totalCredit) > 0.01) {
             warnings.push("Total debit dan kredit jurnal tidak seimbang. Periksa transaksi periode ini.");
+        }
+        if (Math.abs(rawMaterialUsage - rawMaterialReconciliation) > 0.01) {
+            warnings.push("Rekonsiliasi bahan baku berbeda dari pemakaian FIFO aktual. Periksa saldo awal, pembelian, dan penyesuaian stock opname periode ini.");
         }
         if (openingInventory < -0.01 || endingInventory < -0.01) {
             warnings.push("Saldo persediaan historis bernilai negatif. Periksa transaksi bertanggal mundur dan saldo awal.");
@@ -1286,34 +1431,39 @@ async function exportAccountingReport() {
         };
 
         [
+            ["Biaya Pemakaian Bahan Baku (FIFO)", report.rawMaterialUsage],
+            ["Persediaan Awal Bahan Baku", report.rawMaterialOpening],
+            ["Pembelian Bahan Baku", report.rawMaterialPurchases],
+            ["Penyesuaian Bahan Baku (Net)", report.rawMaterialAdjustments],
+            ["Persediaan Akhir Bahan Baku", report.rawMaterialEnding],
             ["Penjualan Bersih Setelah Retur", report.sales],
-            ["Harga Pokok Penjualan", report.hpp],
-            ["Laba Kotor", report.grossProfit],
-            ["Persediaan Awal", report.openingInventory],
-            ["Total Barang Masuk", report.purchases],
-            ["Penyesuaian Opname (Net)", report.adjustments],
-            ["Persediaan Akhir", report.endingInventory],
+            ["HPP Aktual Barang Jadi (FIFO)", report.hpp],
+            ["Laba Kotor Aktual Barang Jadi", report.grossProfit],
+            ["Persediaan Awal Barang Jadi", report.openingInventory],
+            ["Barang Jadi Masuk", report.purchases],
+            ["Penyesuaian Barang Jadi (Net)", report.adjustments],
+            ["Persediaan Akhir Barang Jadi", report.endingInventory],
             ["Refund Pelanggan", report.refunds],
             ["Total Debit", report.totalDebit],
             ["Total Kredit", report.totalCredit]
         ].forEach(function (item) {
             summary.addRow(item);
         });
-        styleDataRows(summary, 5, 14, 2);
-        for (let rowNumber = 5; rowNumber <= 14; rowNumber += 1) {
+        styleDataRows(summary, 5, 19, 2);
+        for (let rowNumber = 5; rowNumber <= 19; rowNumber += 1) {
             summary.getCell(rowNumber, 2).numFmt = currencyFormat;
             summary.getCell(rowNumber, 2).alignment = { horizontal: "right" };
         }
-        summary.getRow(7).font = { name: "Arial", size: 10, bold: true, color: { argb: colors.primary } };
-        summary.getRow(7).getCell(2).numFmt = currencyFormat;
-        summary.getRow(7).getCell(2).fill = {
+        summary.getRow(12).font = { name: "Arial", size: 10, bold: true, color: { argb: colors.primary } };
+        summary.getRow(12).getCell(2).numFmt = currencyFormat;
+        summary.getRow(12).getCell(2).fill = {
             type: "pattern",
             pattern: "solid",
             fgColor: { argb: colors.primaryLight }
         };
         summary.views = [{ state: "frozen", ySplit: 4 }];
         summary.printOptions = { horizontalCentered: true };
-        summary.pageSetup.printArea = "A1:B14";
+        summary.pageSetup.printArea = "A1:B19";
 
         const inventory = workbook.addWorksheet("Rincian Persediaan", {
             properties: { tabColor: colors.gold },
@@ -1322,14 +1472,15 @@ async function exportAccountingReport() {
         inventory.columns = [
             { header: "Jenis", key: "type", width: 18 },
             { header: "SKU", key: "code", width: 18 },
-            { header: "Nama / Varian", key: "name", width: 38 },
+            { header: "Nama Item", key: "name", width: 30 },
+            { header: "Kategori / Varian", key: "category", width: 28 },
             { header: "Stok", key: "stock", width: 14 },
             { header: "Satuan", key: "unit", width: 14 },
             { header: "HPP Rata-rata (Rp)", key: "unitCost", width: 22 },
             { header: "Nilai Persediaan (Rp)", key: "value", width: 24 },
             { header: "Harga Jual (Rp)", key: "salePrice", width: 22 }
         ];
-        styleTitle(inventory, 8, `RINCIAN PERSEDIAAN  |  ${period}`);
+        styleTitle(inventory, 9, `RINCIAN PERSEDIAAN  |  ${period}`);
         inventory.getRow(4).values = inventory.columns.map((column) => column.header);
         styleTableHeader(inventory.getRow(4));
         report.inventoryItems.forEach(function (item) {
@@ -1337,6 +1488,7 @@ async function exportAccountingReport() {
                 type: item.type,
                 code: item.code,
                 name: item.name,
+                category: item.category,
                 stock: item.stock,
                 unit: item.unit,
                 unitCost: item.unitCost,
@@ -1345,16 +1497,16 @@ async function exportAccountingReport() {
             });
         });
         const inventoryTotalRow = inventory.addRow([
-            "TOTAL NILAI PERSEDIAAN", "", "", "", "", "",
+            "TOTAL NILAI PERSEDIAAN", "", "", "", "", "", "",
             report.inventoryItems.reduce((sum, item) => sum + item.value, 0),
             ""
         ]);
         if (inventoryTotalRow.number > 5) {
-            styleDataRows(inventory, 5, inventoryTotalRow.number - 1, 8);
+            styleDataRows(inventory, 5, inventoryTotalRow.number - 1, 9);
         }
         for (let rowNumber = 5; rowNumber <= inventoryTotalRow.number; rowNumber += 1) {
-            inventory.getCell(rowNumber, 4).numFmt = numberFormat;
-            [6, 7, 8].forEach((column) => {
+            inventory.getCell(rowNumber, 5).numFmt = numberFormat;
+            [7, 8, 9].forEach((column) => {
                 inventory.getCell(rowNumber, column).numFmt = currencyFormat;
                 inventory.getCell(rowNumber, column).alignment = { horizontal: "right" };
             });
@@ -1371,7 +1523,7 @@ async function exportAccountingReport() {
         });
         inventory.autoFilter = {
             from: { row: 4, column: 1 },
-            to: { row: 4 + report.inventoryItems.length, column: 8 }
+            to: { row: 4 + report.inventoryItems.length, column: 9 }
         };
         inventory.views = [{ state: "frozen", ySplit: 4 }];
         inventory.pageSetup.printTitleRows = "1:4";
@@ -1471,7 +1623,6 @@ async function loadDashboard() {
                 .order("nama_barang", { ascending: true }),
             fetchAllSupabaseRows(supabaseClient.from("lapisan_persediaan_fifo")
                 .select("jumlah_sisa, harga_perolehan_satuan")
-                .not("id_barang", "is", null)
                 .gt("jumlah_sisa", 0)),
             supabaseClient.from("transaksi")
                 .select("jenis_transaksi, jumlah, id_barang, kondisi_retur, nilai_refund, nilai_persediaan, nilai_penjualan, barang_jadi(nama_barang)")
@@ -1479,7 +1630,7 @@ async function loadDashboard() {
                 .lte("tanggal", today)
                 .order("tanggal", { ascending: false }),
             supabaseClient.from("transaksi")
-                .select("id_transaksi, tanggal, jenis_transaksi, jumlah, keterangan, barang_jadi(nama_barang)")
+                .select("id_transaksi, tanggal, jenis_transaksi, jumlah, keterangan, barang_jadi(nama_barang), bahan_baku(nama_bahan, satuan)")
                 .gte("tanggal", activityStart)
                 .lte("tanggal", today)
                 .order("tanggal", { ascending: false })
@@ -1727,6 +1878,8 @@ function renderDashboardActivity(aktivitas) {
     if (!container) return;
 
     const labels = {
+        MASUK: "Pembelian bahan baku",
+        BAHAN_KELUAR: "Pemakaian bahan baku",
         KELUAR: "Penjualan",
         SALDO_AWAL: "Saldo awal",
         PENILAIAN_AWAL: "Penilaian stok",
@@ -1735,7 +1888,9 @@ function renderDashboardActivity(aktivitas) {
         RETUR_PELANGGAN: "Retur pelanggan",
         RUSAK: "Rusak/cacat",
         OPNAME_MASUK: "Opname - tambah",
-        OPNAME_KELUAR: "Opname - kurang"
+        OPNAME_KELUAR: "Opname - kurang",
+        OPNAME_MASUK_BAHAN: "Opname bahan - tambah",
+        OPNAME_KELUAR_BAHAN: "Opname bahan - kurang"
     };
 
     if (aktivitas.length === 0) {
@@ -1746,8 +1901,9 @@ function renderDashboardActivity(aktivitas) {
     container.innerHTML = aktivitas.slice(0, 10).map((item) => {
         const type = String(item.jenis_transaksi || "").toUpperCase();
         const product = item.barang_jadi?.nama_barang;
-        const itemName = product || item.keterangan || "-";
-        const unit = "pcs";
+        const material = item.bahan_baku?.nama_bahan;
+        const itemName = product || material || item.keterangan || "-";
+        const unit = item.bahan_baku?.satuan || "pcs";
         const date = item.tanggal
             ? new Date(`${item.tanggal}T00:00:00`).toLocaleDateString("id-ID", {
                 day: "2-digit",
@@ -1948,6 +2104,171 @@ function renderBarangJadi(
 
     });
 
+}
+
+async function loadBahanBaku() {
+    const { data, error } = await supabaseClient
+        .from("bahan_baku")
+        .select("*")
+        .eq("aktif", true)
+        .order("kode_bahan", { ascending: true });
+
+    if (error) {
+        console.error("Gagal mengambil bahan baku:", error);
+        showNotification(error.message || "Gagal memuat data bahan baku.", "error");
+        return;
+    }
+
+    dataBahanBaku = data || [];
+    renderBahanBaku();
+    createTransactionItemSelect();
+    populateStockOpnameOptions();
+    populateInventoryCardOptions();
+}
+
+function renderBahanBaku(items = dataBahanBaku) {
+    const table = document.getElementById("tabelBahanBaku");
+    if (!table) return;
+    if (items.length === 0) {
+        table.innerHTML = '<tr><td colspan="9" class="empty-data">Belum ada data bahan baku.</td></tr>';
+        return;
+    }
+
+    table.innerHTML = items.map((item, index) => {
+        const stock = Number(item.stok || 0);
+        const minimum = Number(item.stok_minimum || 0);
+        const stockClass = stock === 0
+            ? "stok-habis"
+            : (minimum > 0 && stock <= minimum ? "stok-sedikit" : "stok-aman");
+        return `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${escapeHTML(item.kode_bahan)}</td>
+                <td>${escapeHTML(item.nama_bahan)}</td>
+                <td>${escapeHTML(item.jenis_bahan || "-")}</td>
+                <td class="${stockClass}">${formatDashboardQuantity(stock)}</td>
+                <td>${escapeHTML(item.satuan)}</td>
+                <td>${formatDashboardQuantity(minimum)}</td>
+                <td>${formatRupiah(item.harga_pokok_rata_rata)}</td>
+                <td>
+                    <button class="btn btn-warning btn-small" type="button" onclick="editBahanBaku(${item.id_bahan})">Edit</button>
+                    <button class="btn btn-danger btn-small" type="button" onclick="deleteBahanBaku(${item.id_bahan})">Arsipkan</button>
+                </td>
+            </tr>
+        `;
+    }).join("");
+}
+
+function openBahanBakuForm() {
+    editBahanBakuId = null;
+    document.getElementById("bahanBakuForm").reset();
+    document.getElementById("stokMinimumBahan").value = "0";
+    document.getElementById("bahanBakuFormTitle").textContent = "Tambah Bahan Baku";
+    document.getElementById("formBahanBaku").classList.remove("hidden");
+    suggestCatalogCode("BB", "kodeBahan", "bahan_baku", "kode_bahan");
+}
+
+function closeBahanBakuForm() {
+    editBahanBakuId = null;
+    document.getElementById("formBahanBaku").classList.add("hidden");
+}
+
+function editBahanBaku(id) {
+    const item = dataBahanBaku.find((record) => Number(record.id_bahan) === Number(id));
+    if (!item) return;
+
+    editBahanBakuId = Number(item.id_bahan);
+    document.getElementById("kodeBahan").value = item.kode_bahan || "";
+    document.getElementById("namaBahan").value = item.nama_bahan || "";
+    document.getElementById("jenisBahan").value = item.jenis_bahan || "";
+    document.getElementById("satuanBahan").value = item.satuan || "";
+    document.getElementById("stokMinimumBahan").value = item.stok_minimum ?? 0;
+    document.getElementById("bahanBakuFormTitle").textContent = "Edit Bahan Baku";
+    document.getElementById("formBahanBaku").classList.remove("hidden");
+    document.getElementById("formBahanBaku").scrollIntoView({ behavior: "smooth" });
+}
+
+async function saveBahanBaku(event) {
+    event.preventDefault();
+    const isEditing = Boolean(editBahanBakuId);
+    const item = {
+        kode_bahan: document.getElementById("kodeBahan").value.trim().toUpperCase(),
+        nama_bahan: document.getElementById("namaBahan").value.trim(),
+        jenis_bahan: document.getElementById("jenisBahan").value.trim() || null,
+        satuan: document.getElementById("satuanBahan").value.trim(),
+        stok_minimum: Number(document.getElementById("stokMinimumBahan").value)
+    };
+
+    if (!item.kode_bahan || !item.nama_bahan || !item.satuan
+        || !Number.isFinite(item.stok_minimum) || item.stok_minimum < 0
+        || Math.round(item.stok_minimum * 100) !== item.stok_minimum * 100) {
+        showNotification("Isi SKU, nama, satuan, dan batas minimum yang valid (maksimal 2 angka desimal).", "warning");
+        return;
+    }
+
+    try {
+        const duplicateQuery = supabaseClient
+            .from("bahan_baku")
+            .select("id_bahan")
+            .eq("kode_bahan", item.kode_bahan);
+        if (editBahanBakuId) duplicateQuery.neq("id_bahan", editBahanBakuId);
+        const { data: duplicates, error: duplicateError } = await duplicateQuery.limit(1);
+        if (duplicateError) throw duplicateError;
+        if (duplicates && duplicates.length) {
+            showNotification("SKU bahan tersebut sudah digunakan.", "warning");
+            return;
+        }
+
+        const query = editBahanBakuId
+            ? supabaseClient.from("bahan_baku").update(item).eq("id_bahan", editBahanBakuId)
+            : supabaseClient.from("bahan_baku").insert([{ ...item, stok: 0, harga_pokok_rata_rata: 0 }]);
+        const { error } = await query;
+        if (error) throw error;
+
+        closeBahanBakuForm();
+        showNotification(
+            isEditing
+                ? "Master bahan baku berhasil diperbarui."
+                : "Bahan baku ditambahkan. Catat kuantitas melalui Transaksi Stok.",
+            "success"
+        );
+        await Promise.all([loadBahanBaku(), loadPersediaan(), loadDashboard()]);
+    } catch (error) {
+        console.error("Gagal menyimpan bahan baku:", error);
+        showNotification(
+            error.code === "23505" ? "SKU bahan tersebut sudah digunakan." : error.message || "Gagal menyimpan bahan baku.",
+            "error"
+        );
+    }
+}
+
+async function deleteBahanBaku(id) {
+    const item = dataBahanBaku.find((record) => Number(record.id_bahan) === Number(id));
+    if (!item) return;
+    if (Number(item.stok) > 0) {
+        showNotification("Bahan baku masih memiliki stok. Catat pemakaian atau opname hingga saldo nol sebelum mengarsipkan.", "warning");
+        return;
+    }
+    if (!confirm("Arsipkan bahan baku ini? Riwayat dan layer stok akan tetap tersimpan.")) return;
+    try {
+        const { error } = await supabaseClient.from("bahan_baku")
+            .update({ aktif: false }).eq("id_bahan", id);
+        if (error) throw error;
+
+        showNotification("Bahan baku berhasil diarsipkan.", "success");
+        await Promise.all([loadBahanBaku(), loadPersediaan(), loadDashboard()]);
+    } catch (error) {
+        console.error("Gagal mengarsipkan bahan baku:", error);
+        showNotification(error.message || "Gagal mengarsipkan bahan baku.", "error");
+    }
+}
+
+function searchBahanBaku() {
+    const keyword = document.getElementById("searchBahanBaku").value.trim().toLocaleLowerCase("id-ID");
+    renderBahanBaku(dataBahanBaku.filter((item) =>
+        [item.kode_bahan, item.nama_bahan, item.jenis_bahan, item.satuan]
+            .some((value) => String(value || "").toLocaleLowerCase("id-ID").includes(keyword))
+    ));
 }
 
 
@@ -2381,8 +2702,9 @@ function syncTransactionForm() {
 function syncTransactionQuantity() {
     const type = document.getElementById("jenisTransaksi").value;
     const quantity = document.getElementById("jumlahTransaksi");
-    quantity.min = "1";
-    quantity.step = "1";
+    const fractionalQuantity = ["masuk_bahan", "bahan_keluar"].includes(type);
+    quantity.min = fractionalQuantity ? "0.01" : "1";
+    quantity.step = fractionalQuantity ? "0.01" : "1";
     quantity.removeAttribute("max");
     if (type === "retur_pelanggan") syncCustomerReturnFields();
 }
@@ -2471,7 +2793,8 @@ function syncCustomerReturnFields() {
 
 function syncTransactionFields() {
     const type = document.getElementById("jenisTransaksi").value;
-    const purchase = type === "masuk_barang";
+    const purchase = ["masuk_barang", "masuk_bahan"].includes(type);
+    const materialPurchase = type === "masuk_bahan";
     const sale = type === "keluar";
     const customerReturn = type === "retur_pelanggan";
     const purchasePrice = document.getElementById("hargaPerolehanTransaksi");
@@ -2479,14 +2802,12 @@ function syncTransactionFields() {
     const payment = document.getElementById("metodePembayaranTransaksi");
     const quantity = document.getElementById("jumlahTransaksi");
     const picker = document.getElementById("itemTransaksi");
-    const selectedProductId = Number(picker.value.split("-")[1]);
-    const selectedProduct = dataBarangJadi.find(
-        (item) => Number(item.id_barang) === selectedProductId
-    );
+    const selected = parseInventorySelection(picker.value);
+    const selectedProduct = selected.type === "barang" ? selected.item : null;
 
     document.getElementById("hargaPerolehanWrapper").hidden = !purchase;
     document.querySelector('#hargaPerolehanWrapper label').textContent =
-        "HPP Masuk per Pcs (Rp)";
+        materialPurchase ? "Harga Beli per Satuan (Rp)" : "HPP Masuk per Pcs (Rp)";
     document.getElementById("hargaJualWrapper").hidden = !sale;
     document.getElementById("metodePembayaranWrapper").hidden = !(purchase || sale || customerReturn);
     document.getElementById("supplierTransactionWrapper").hidden = !purchase;
@@ -2509,13 +2830,17 @@ function syncTransactionFields() {
     document.getElementById("kondisiRetur").required = customerReturn;
 
     quantity.readOnly = false;
+    const selectedUnit = selected.type === "bahan" && selected.item
+        ? selected.item.satuan
+        : "pcs";
     document.querySelector('label[for="jumlahTransaksi"]').textContent =
         customerReturn
             ? "Jumlah Retur (pcs)"
-            : "Jumlah (pcs)";
+            : `Jumlah (${selectedUnit})`;
     document.querySelector('label[for="itemTransaksi"]').textContent =
-        "SKU Varian";
+        selected.type === "bahan" ? "SKU Bahan" : "SKU Varian";
     if (sale) salePrice.value = selectedProduct ? selectedProduct.harga_jual || "" : "";
+    syncTransactionQuantity();
     if (customerReturn) syncCustomerReturnFields();
     updateTransactionEmptyStates();
 }
@@ -2526,8 +2851,7 @@ function syncTransactionItemDetails() {
     if (!picker || !picker.value) return;
 
     if (type === "keluar") {
-        const id = Number(picker.value.split("-")[1]);
-        const record = dataBarangJadi.find((item) => Number(item.id_barang) === id);
+        const record = parseInventorySelection(picker.value).item;
         if (record) document.getElementById("hargaJualTransaksi").value = record.harga_jual || "";
     }
 
@@ -2543,20 +2867,24 @@ function updateTransactionPreview() {
     const purchasePrice = Number(document.getElementById("hargaPerolehanTransaksi").value);
     const salePrice = Number(document.getElementById("hargaJualTransaksi").value);
     const picker = document.getElementById("itemTransaksi");
-    const selected = picker && picker.value ? picker.value.split("-") : [];
-    const itemId = selected.length === 2 ? Number(selected[1]) : 0;
-    const selectedItem = dataBarangJadi.find((item) => Number(item.id_barang) === itemId);
+    const selectedItem = parseInventorySelection(picker && picker.value);
 
     if (!type) {
         preview.textContent = "Pilih jenis transaksi terlebih dahulu. Kolom nilai dan HPP akan muncul setelah jenis transaksi dipilih.";
         return;
     }
 
-    if (type === "masuk_barang") {
+    if (type === "masuk_barang" || type === "masuk_bahan") {
         const amount = quantity * purchasePrice;
+        const itemLabel = selectedItem.item
+            ? `${selectedItem.item.nama_bahan || selectedItem.item.nama_barang} (${selectedItem.item.satuan || "pcs"})`
+            : "persediaan";
         preview.textContent = amount > 0
-            ? `Nilai stok masuk: ${formatRupiah(amount)} (${quantity} × ${formatRupiah(purchasePrice)}). Transaksi membentuk layer FIFO baru.`
-            : "Pilih supplier/sumber, SKU varian, jumlah, dan HPP masuk per pcs.";
+            ? `Nilai stok masuk: ${formatRupiah(amount)} (${quantity} × ${formatRupiah(purchasePrice)}). ${itemLabel} membentuk layer FIFO baru.`
+            : "Pilih supplier, SKU, jumlah, dan harga perolehan per satuan.";
+        return;
+    } else if (type === "bahan_keluar") {
+        preview.textContent = "Biaya pemakaian bahan baku dihitung otomatis dari lapisan FIFO tertua.";
         return;
     } else if (type === "keluar") {
         const revenue = quantity * salePrice;
@@ -2609,19 +2937,20 @@ function getAutoTransactionDescription() {
     }
 
     const picker = document.getElementById("itemTransaksi");
-    const selected = picker && picker.value ? picker.value.split("-") : [];
-    const itemId = selected.length === 2 ? Number(selected[1]) : 0;
-    const record = dataBarangJadi.find((item) => Number(item.id_barang) === itemId);
+    const selection = parseInventorySelection(picker && picker.value);
+    const record = selection.item;
     if (!type || !record || quantity <= 0) {
         return "";
     }
 
-    const name = record.nama_barang;
-    const variant = `${record.warna || "-"} / ${record.ukuran || "-"}`;
+    const isMaterial = selection.type === "bahan";
+    const name = isMaterial ? record.nama_bahan : record.nama_barang;
+    const variant = isMaterial ? "" : ` (${record.warna || "-"} / ${record.ukuran || "-"})`;
+    const unit = isMaterial ? record.satuan : "pcs";
     const quantityText = Number.isInteger(quantity)
         ? String(quantity)
         : String(quantity).replace(".", ",");
-    const itemDescription = `${quantityText} pcs ${record.kode_barang} ${name} (${variant})`;
+    const itemDescription = `${quantityText} ${unit} ${isMaterial ? record.kode_bahan : record.kode_barang} ${name}${variant}`;
     const paymentLabels = {
         TUNAI: "tunai",
         TRANSFER: "transfer",
@@ -2637,6 +2966,8 @@ function getAutoTransactionDescription() {
     ];
     const descriptions = {
         masuk_barang: `Stok masuk ${itemDescription}${supplierName ? ` dari ${supplierName}` : ""}`,
+        masuk_bahan: `Pembelian bahan baku ${itemDescription}${supplierName ? ` dari ${supplierName}` : ""}`,
+        bahan_keluar: `Pemakaian bahan baku ${itemDescription}`,
         keluar: `Penjualan ${quantityText} ${name}${payment ? ` melalui ${payment}` : ""}`,
         rusak: `Barang rusak/cacat ${itemDescription}`,
         opname_masuk: `Opname tambah ${itemDescription}`,
@@ -2656,15 +2987,24 @@ function createTransactionItemSelect() {
     const type = document.getElementById("jenisTransaksi").value;
     const selection = existing.value;
 
-    existing.innerHTML = '<option value="">-- Pilih SKU Varian --</option>';
+    existing.innerHTML = '<option value="">-- Pilih Item --</option>';
 
     if (type !== "retur_pelanggan") {
-        dataBarangJadi.forEach((item) => {
-            const option = document.createElement("option");
-            option.value = `barang-${item.id_barang}`;
-            option.textContent = `${item.kode_barang} - ${item.nama_barang} / ${item.warna || "-"} / ${item.ukuran || "-"} (Stok: ${item.stok} pcs)`;
-            existing.add(option);
-        });
+        if (["masuk_bahan", "bahan_keluar"].includes(type)) {
+            dataBahanBaku.forEach((item) => {
+                existing.add(new Option(
+                    `${item.kode_bahan} - ${item.nama_bahan} (Stok: ${formatDashboardQuantity(item.stok)} ${item.satuan})`,
+                    `bahan-${item.id_bahan}`
+                ));
+            });
+        } else {
+            dataBarangJadi.forEach((item) => {
+                existing.add(new Option(
+                    `${item.kode_barang} - ${item.nama_barang} / ${item.warna || "-"} / ${item.ukuran || "-"} (Stok: ${item.stok} pcs)`,
+                    `barang-${item.id_barang}`
+                ));
+            });
+        }
     }
 
     const selectedOption = Array.from(existing.options)
@@ -2688,12 +3028,21 @@ function updateTransactionEmptyStates() {
 
     if (itemHint) {
         itemHint.hidden = !type || type === "retur_pelanggan" || hasSelectableItems;
-        if (itemMessage) itemMessage.textContent = "Belum ada SKU varian. Tambahkan produk terlebih dahulu.";
-        if (addProductButton) addProductButton.hidden = itemHint.hidden;
+        if (itemMessage) {
+            const isMaterial = ["masuk_bahan", "bahan_keluar"].includes(type);
+            itemMessage.textContent = isMaterial
+                ? "Belum ada bahan baku. Tambahkan bahan terlebih dahulu."
+                : "Belum ada SKU varian. Tambahkan produk terlebih dahulu.";
+            if (addProductButton) {
+                addProductButton.hidden = itemHint.hidden;
+                addProductButton.textContent = isMaterial ? "Tambah bahan baku" : "Tambah varian";
+                addProductButton.onclick = () => showPage(isMaterial ? "bahan-baku" : "barang-jadi");
+            }
+        }
     }
 
     if (supplierHint) {
-        supplierHint.hidden = type !== "masuk_barang" || dataSupplier.length > 0;
+        supplierHint.hidden = !["masuk_barang", "masuk_bahan"].includes(type) || dataSupplier.length > 0;
     }
 }
 
@@ -2769,7 +3118,7 @@ async function loadTransaksi() {
     } = await supabaseClient
         .from("transaksi")
         .select(
-            "*, barang_jadi(nama_barang, kode_barang, kategori, ukuran, warna)"
+            "*, barang_jadi(nama_barang, kode_barang, kategori, ukuran, warna), bahan_baku(nama_bahan, kode_bahan, jenis_bahan, satuan)"
         )
         .order("tanggal", {
             ascending: false
@@ -2832,15 +3181,18 @@ function renderTransaksi(data = dataTransaksi) {
 
         const jenis = (item.jenis_transaksi || "").toLowerCase();
 
-        const statusClass = ["masuk_barang", "opname_masuk"].includes(jenis)
+        const statusClass = ["masuk", "masuk_barang", "opname_masuk", "opname_masuk_bahan"].includes(jenis)
             || (jenis === "retur_pelanggan" && item.kondisi_retur === "LAYAK_JUAL")
             ? "status-masuk"
             : "status-keluar";
-
         const namaBarang = item.barang_jadi
             ? `${item.barang_jadi.kode_barang} — ${item.barang_jadi.nama_barang} / ${item.barang_jadi.warna || "-"} / ${item.barang_jadi.ukuran || "-"}`
-            : "-";
+            : item.bahan_baku
+                ? `${item.bahan_baku.kode_bahan} — ${item.bahan_baku.nama_bahan}`
+                : "-";
         const typeLabels = {
+            masuk: "Pembelian Bahan Baku",
+            bahan_keluar: "Pemakaian Bahan Baku",
             masuk_barang: "Stok Masuk",
             keluar: "Penjualan",
             retur_pelanggan: item.kondisi_retur === "LAYAK_JUAL"
@@ -2849,6 +3201,8 @@ function renderTransaksi(data = dataTransaksi) {
             rusak: "Rusak/Cacat",
             opname_masuk: "Opname - tambah",
             opname_keluar: "Opname - kurang",
+            opname_masuk_bahan: "Opname bahan - tambah",
+            opname_keluar_bahan: "Opname bahan - kurang",
             saldo_awal: "Saldo Awal",
             penilaian_awal: "Penilaian Saldo Awal"
         };
@@ -2863,11 +3217,12 @@ function renderTransaksi(data = dataTransaksi) {
             ? Number(item.nilai_penjualan || 0)
             : (transactionType === "RETUR_PELANGGAN"
                 ? -Number(item.nilai_refund || 0)
-                : (transactionType === "MASUK_BARANG"
+                : (["MASUK_BARANG", "MASUK"].includes(transactionType)
                 ? Number(item.nilai_persediaan || 0)
                 : 0));
         const inventoryValue = ["KELUAR", "SALDO_AWAL", "PENILAIAN_AWAL",
-            "RUSAK", "OPNAME_MASUK", "OPNAME_KELUAR"]
+            "BAHAN_KELUAR", "RUSAK", "OPNAME_MASUK", "OPNAME_KELUAR",
+            "OPNAME_MASUK_BAHAN", "OPNAME_KELUAR_BAHAN"]
             .includes(transactionType)
             ? Number(item.nilai_persediaan || 0)
             : (transactionType === "RETUR_PELANGGAN" && item.kondisi_retur === "LAYAK_JUAL"
@@ -2879,6 +3234,7 @@ function renderTransaksi(data = dataTransaksi) {
                 ? cashAmount + Number(item.kondisi_retur === "LAYAK_JUAL" ? item.nilai_persediaan || 0 : 0)
                 : null);
         const amountText = (amount) => amount !== 0 ? formatRupiah(amount) : "-";
+        const quantityUnit = item.bahan_baku?.satuan || "pcs";
 
         tabel.innerHTML += `
             <tr>
@@ -2886,7 +3242,7 @@ function renderTransaksi(data = dataTransaksi) {
                 <td>${escapeHTML(item.tanggal)}</td>
                 <td><span class="${statusClass}">${escapeHTML(typeLabels[jenis] || item.jenis_transaksi)}</span></td>
                 <td>${escapeHTML(namaBarang)}</td>
-                <td>${escapeHTML(item.jumlah)}</td>
+                <td>${formatDashboardQuantity(item.jumlah)} ${escapeHTML(quantityUnit)}</td>
                 <td>${amountText(cashAmount)}</td>
                 <td>${inventoryValue === null
                     ? "-"
@@ -2908,18 +3264,23 @@ function renderTransaksi(data = dataTransaksi) {
 
 async function loadPersediaan() {
     try {
-        const [barangResult, layers] = await Promise.all([
+        const [barangResult, bahanResult, layers] = await Promise.all([
             supabaseClient.from("barang_jadi")
                 .select("*")
                 .eq("aktif", true)
                 .order("kode_barang", { ascending: true }),
+            supabaseClient.from("bahan_baku")
+                .select("*")
+                .eq("aktif", true)
+                .order("kode_bahan", { ascending: true }),
             fetchAllSupabaseRows(supabaseClient.from("lapisan_persediaan_fifo")
-                .select("id_barang, jumlah_sisa, harga_perolehan_satuan")
-                .not("id_barang", "is", null)
+                .select("id_barang, id_bahan, jumlah_sisa, harga_perolehan_satuan")
                 .gt("jumlah_sisa", 0))
         ]);
         if (barangResult.error) throw barangResult.error;
+        if (bahanResult.error) throw bahanResult.error;
         dataBarangJadi = barangResult.data || [];
+        dataBahanBaku = bahanResult.data || [];
         dataFifoLayers = layers;
         renderPersediaan();
     } catch (error) {
@@ -2939,14 +3300,48 @@ function renderPersediaan(inventoryProducts = dataBarangJadi) {
 
     const layerValues = new Map();
     dataFifoLayers.forEach((layer) => {
-        const key = `barang-${layer.id_barang}`;
+        const key = layer.id_bahan !== null
+            ? `bahan-${layer.id_bahan}`
+            : `barang-${layer.id_barang}`;
         layerValues.set(
             key,
             (layerValues.get(key) || 0)
                 + Number(layer.jumlah_sisa) * Number(layer.harga_perolehan_satuan)
         );
     });
-    if (inventoryProducts.length === 0) {
+    const finishedRows = inventoryProducts.map((item) => ({
+        type: "Barang Jadi",
+        code: item.kode_barang,
+        name: item.nama_barang,
+        category: `${item.kategori || "-"} / ${item.warna || "-"} / ${item.ukuran || "-"}`,
+        stock: Number(item.stok || 0),
+        unit: "pcs",
+        unitCost: Number(item.stok) > 0
+            ? (layerValues.get(`barang-${item.id_barang}`) || 0) / Number(item.stok)
+            : 0,
+        value: layerValues.get(`barang-${item.id_barang}`) || 0,
+        salePrice: Number(item.harga_jual || 0)
+    }));
+    const materialRows = dataBahanBaku.map((item) => ({
+        type: "Bahan Baku",
+        code: item.kode_bahan,
+        name: item.nama_bahan,
+        category: item.jenis_bahan || "-",
+        stock: Number(item.stok || 0),
+        unit: item.satuan,
+        unitCost: Number(item.stok) > 0
+            ? (layerValues.get(`bahan-${item.id_bahan}`) || 0) / Number(item.stok)
+            : 0,
+        value: layerValues.get(`bahan-${item.id_bahan}`) || 0,
+        salePrice: null
+    }));
+    const rows = materialRows.concat(finishedRows);
+    const materialTotal = materialRows.reduce((sum, item) => sum + item.value, 0);
+    const finishedTotal = finishedRows.reduce((sum, item) => sum + item.value, 0);
+    document.getElementById("nilaiPersediaanBahanBaku").textContent = formatRupiah(materialTotal);
+    document.getElementById("nilaiPersediaanBarangJadi").textContent = formatRupiah(finishedTotal);
+
+    if (rows.length === 0) {
         tabel.innerHTML = `
             <tr>
                 <td colspan="10" class="empty-data">
@@ -2957,26 +3352,24 @@ function renderPersediaan(inventoryProducts = dataBarangJadi) {
         return;
     }
 
-    tabel.innerHTML = inventoryProducts.map((item, index) => {
-        const stock = Number(item.stok || 0);
-        const value = layerValues.get(`barang-${item.id_barang}`) || 0;
-        const averageCost = stock > 0 ? value / stock : 0;
+    tabel.innerHTML = rows.map((item, index) => {
+        const stock = item.stock;
         const stockClass = stock === 0
             ? "stok-habis"
-            : (stock <= Number(item.stok_minimum || 0) ? "stok-sedikit" : "stok-aman");
+            : "stok-aman";
 
         return `
             <tr>
                 <td>${index + 1}</td>
-                <td>${escapeHTML(item.kode_barang)}</td>
-                <td>${escapeHTML(item.nama_barang)}</td>
-                <td>${escapeHTML(item.kategori || "-")}</td>
-                <td>${escapeHTML(item.ukuran || "-")}</td>
-                <td>${escapeHTML(item.warna || "-")}</td>
-                <td class="${stockClass}">${stock} pcs</td>
-                <td>${formatRupiah(averageCost)}</td>
-                <td>${formatRupiah(value)}</td>
-                <td>${formatRupiah(item.harga_jual)}</td>
+                <td>${escapeHTML(item.code)}</td>
+                <td>${escapeHTML(item.type)}</td>
+                <td>${escapeHTML(item.name)}</td>
+                <td>${escapeHTML(item.category)}</td>
+                <td class="${stockClass}">${formatDashboardQuantity(stock)}</td>
+                <td>${escapeHTML(item.unit)}</td>
+                <td>${formatRupiah(item.unitCost)}</td>
+                <td>${formatRupiah(item.value)}</td>
+                <td>${item.salePrice === null ? "-" : formatRupiah(item.salePrice)}</td>
             </tr>
         `;
     }).join("");
@@ -2996,8 +3389,9 @@ async function saveTransaksi(event) {
     const metodePembayaran = document.getElementById("metodePembayaranTransaksi").value;
     const itemValue = document.getElementById("itemTransaksi").value;
     const supplierId = document.getElementById("supplierTransaksi").value;
-    const [itemType, itemIdText] = itemValue ? itemValue.split("-") : [];
-    const itemId = Number(itemIdText);
+    const selectedItem = parseInventorySelection(itemValue);
+    const itemType = selectedItem.type;
+    const itemId = selectedItem.id;
     const isCustomerReturn = jenisTransaksi === "retur_pelanggan";
     const originalSaleId = Number(document.getElementById("transaksiAsalRetur").value);
     const originalSale = isCustomerReturn
@@ -3010,19 +3404,38 @@ async function saveTransaksi(event) {
         ? Number(originalSale.id_barang)
         : itemId;
     const product = dataBarangJadi.find((item) => Number(item.id_barang) === productId);
-    const isPurchase = jenisTransaksi === "masuk_barang";
+    const material = dataBahanBaku.find((item) => Number(item.id_bahan) === itemId);
+    const isPurchase = ["masuk_barang", "masuk_bahan"].includes(jenisTransaksi);
+    const isFinishedGoodsPurchase = jenisTransaksi === "masuk_barang";
+    const isMaterialPurchase = jenisTransaksi === "masuk_bahan";
+    const isMaterialUsage = jenisTransaksi === "bahan_keluar";
     const isSale = jenisTransaksi === "keluar";
-    const supportedTypes = ["masuk_barang", "keluar", "rusak", "retur_pelanggan"];
+    const supportedTypes = [
+        "masuk_barang", "masuk_bahan", "bahan_keluar",
+        "keluar", "rusak", "retur_pelanggan"
+    ];
+    const selectedRecord = itemType === "bahan" ? material : product;
 
     if (!tanggal || !supportedTypes.includes(jenisTransaksi)
-        || (!isCustomerReturn && (!product || itemType !== "barang"))
+        || (!isCustomerReturn && (!selectedRecord
+            || (isMaterialPurchase || isMaterialUsage) !== (itemType === "bahan")))
+        || (jenisTransaksi === "rusak" && itemType !== "barang")
         || (isCustomerReturn && (!originalSale || originalSale.jenis_transaksi !== "KELUAR" || !product))) {
         showNotification("Pilih tanggal, jenis aktivitas, dan data yang valid.", "warning");
         return;
     }
 
-    if (!Number.isFinite(jumlah) || !Number.isInteger(jumlah) || jumlah <= 0) {
-        showNotification("Jumlah barang jadi harus berupa bilangan bulat positif.", "warning");
+    const fractionalQuantityAllowed = isMaterialPurchase || isMaterialUsage;
+    const validQuantityPrecision = fractionalQuantityAllowed
+        ? Math.round(jumlah * 100) === jumlah * 100
+        : Number.isInteger(jumlah);
+    if (!Number.isFinite(jumlah) || !validQuantityPrecision || jumlah <= 0) {
+        showNotification(
+            fractionalQuantityAllowed
+                ? "Jumlah bahan baku harus positif dengan maksimal 2 angka desimal."
+                : "Jumlah barang jadi harus berupa bilangan bulat positif.",
+            "warning"
+        );
         return;
     }
 
@@ -3048,7 +3461,7 @@ async function saveTransaksi(event) {
     }
 
     if (isPurchase && (!Number.isFinite(hargaPerolehan) || hargaPerolehan <= 0)) {
-        showNotification("HPP masuk per pcs wajib lebih dari 0.", "warning");
+        showNotification("Harga perolehan masuk per satuan wajib lebih dari 0.", "warning");
         return;
     }
 
@@ -3072,10 +3485,13 @@ async function saveTransaksi(event) {
 
     const payload = {
         tanggal: tanggal,
-        jenis_transaksi: isPurchase ? "MASUK_BARANG" : jenisTransaksi.toUpperCase(),
+        jenis_transaksi: isFinishedGoodsPurchase
+            ? "MASUK_BARANG"
+            : (isMaterialPurchase ? "MASUK" : jenisTransaksi.toUpperCase()),
         keterangan: description || null,
         jumlah: jumlah,
-        id_barang: product ? product.id_barang : null,
+        id_barang: product && !isMaterialPurchase && !isMaterialUsage ? product.id_barang : null,
+        id_bahan: isMaterialPurchase || isMaterialUsage ? material.id_bahan : null,
         id_transaksi_asal: isCustomerReturn ? originalSale.id_transaksi : null,
         kondisi_retur: isCustomerReturn ? returnCondition : null,
         nama_pelanggan: isCustomerReturn ? customerName : null,
@@ -3096,6 +3512,8 @@ async function saveTransaksi(event) {
 
         const messages = {
             masuk_barang: "Stok masuk tercatat; lapisan FIFO diperbarui.",
+            masuk_bahan: "Pembelian bahan baku tercatat; layer FIFO baru berhasil dibuat.",
+            bahan_keluar: "Pemakaian bahan baku tercatat; biaya aktual dihitung dengan FIFO.",
             keluar: "Penjualan tercatat; HPP dihitung dari lapisan FIFO dan laba kotor diperbarui.",
             retur_pelanggan: returnCondition === "LAYAK_JUAL"
                 ? "Retur pelanggan tercatat; refund dan stok layak jual diperbarui."
@@ -3115,6 +3533,7 @@ async function saveTransaksi(event) {
         await Promise.all([
             loadTransaksi(),
             loadBarangJadi(),
+            loadBahanBaku(),
             loadPersediaan(),
             loadDashboard()
         ]);
@@ -3191,6 +3610,10 @@ async function autoRefreshActivePage() {
                 await loadBarangJadi();
                 break;
 
+            case "bahan-baku":
+                await loadBahanBaku();
+                break;
+
             case "supplier":
                 await loadSuppliers();
                 break;
@@ -3198,6 +3621,7 @@ async function autoRefreshActivePage() {
             case "stock-opname":
                 await loadStockOpnames();
                 await loadBarangJadi();
+                await loadBahanBaku();
                 populateStockOpnameOptions();
                 break;
 
@@ -3209,6 +3633,7 @@ async function autoRefreshActivePage() {
 
             case "transaksi":
                 await loadBarangJadi();
+                await loadBahanBaku();
                 await loadTransaksi();
                 break;
 
