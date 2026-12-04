@@ -544,6 +544,7 @@ function populateSupplierOptions() {
     if (dataSupplier.some((supplier) => String(supplier.id_supplier) === selected)) {
         select.value = selected;
     }
+    updateTransactionEmptyStates();
 }
 
 function openSupplierForm() {
@@ -3257,6 +3258,26 @@ function createTransactionItemSelect() {
         .find((option) => option.value === selection && !option.disabled);
     if (selection && selectedOption) {
         existing.value = selection;
+    }
+
+    updateTransactionEmptyStates();
+}
+
+function updateTransactionEmptyStates() {
+    const type = document.getElementById("jenisTransaksi").value;
+    const itemSelect = document.getElementById("itemTransaksi");
+    const itemHint = document.getElementById("itemTransaksiEmptyHint");
+    const supplierHint = document.getElementById("supplierTransaksiEmptyHint");
+    const hasSelectableItems = itemSelect && Array.from(itemSelect.options)
+        .some((option) => option.value && !option.disabled);
+
+    if (itemHint) {
+        itemHint.hidden = !type || hasSelectableItems;
+    }
+
+    if (supplierHint) {
+        const supplierRequiredForType = ["masuk_barang", "retur_supplier"].includes(type);
+        supplierHint.hidden = !supplierRequiredForType || dataSupplier.length > 0;
     }
 
 }

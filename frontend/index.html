@@ -832,11 +832,19 @@
                             <select id="itemTransaksi" required>
                                 <option value="">-- Pilih Transaksi terlebih dahulu --</option>
                             </select>
+                            <small id="itemTransaksiEmptyHint" class="form-hint" hidden>
+                                Belum ada barang untuk dipilih.
+                                <button class="btn btn-secondary btn-small" type="button" onclick="showPage('barang-jadi')">Tambah barang</button>
+                            </small>
                         </div>
 
                         <div class="form-group conditional-field" id="supplierTransactionWrapper" hidden>
                             <label for="supplierTransaksi">Supplier</label>
                             <select id="supplierTransaksi"><option value="">-- Pilih Supplier --</option></select>
+                            <small id="supplierTransaksiEmptyHint" class="form-hint" hidden>
+                                Belum ada supplier untuk dipilih.
+                                <button class="btn btn-secondary btn-small" type="button" onclick="showPage('supplier')">Tambah supplier</button>
+                            </small>
                         </div>
 
                         <div class="form-group">
